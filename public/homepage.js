@@ -4831,9 +4831,15 @@
     whole.type = 'button';
     whole.className = 'pr-whole';
     whole.addEventListener('click', () => pan.fit(!view.classList.contains('pr-fit'), true));
-    // (Whole, or closer: as it was last left, on this device.)
+    // (Whole, or closer: as it was last left, on this device. Doing it up has its own (whole to
+    // watch its pet, and closer to do it up, say): as it was last left doing it up, or till it's
+    // been picked there, as the room's looked at.)
+    const KEEP = { look: 'rainlit.roomWhole', doing: 'rainlit.roomWholeDecor' };
+    const doing = () => el.classList.contains('pr-arranging');
     const wantsWhole = () => {
-      try { return localStorage.getItem('rainlit.roomWhole') === 'on'; } catch { return false; }
+      try {
+        return ((doing() && localStorage.getItem(KEEP.doing)) || localStorage.getItem(KEEP.look)) === 'on';
+      } catch { return false; }
     };
     const pan = {
       // (Where it's looking, 0 to 1 along the room, kept across its being drawn again.)
@@ -4865,7 +4871,9 @@
       // (The room drawn, or done being done up: whole again if that's how it was left, and it's a
       // room worth it (wider than the view).)
       apply() {
-        pan.fit(wantsWhole() && sc.scrollWidth > sc.clientWidth + 2);
+        // (Its own width, not what's scrolled: drawn whole, that's no wider than the view.)
+        const roomW = el.prRoom ? roomPx(el) * el.prRoom.geo.cols : sc.scrollWidth;
+        pan.fit(wantsWhole() && roomW > sc.clientWidth + 2);
       },
       follow() {
         const pet = el.hpPet && el.hpPet.node;
@@ -4889,7 +4897,7 @@
       // done up, just for now.)
       fit(on, keep = false) {
         on = Boolean(on);
-        if (keep) try { localStorage.setItem('rainlit.roomWhole', on ? 'on' : 'off'); } catch {}
+        if (keep) try { localStorage.setItem(doing() ? KEEP.doing : KEEP.look, on ? 'on' : 'off'); } catch {}
         // (Its size worked out again even when it was whole already: another room (visiting one
         // pet, then another's, smaller) or another width kept the last one's, and was drawn at
         // that: half a room, and half blank (Imbruski's report).)
@@ -4900,7 +4908,7 @@
         if (was === on && view.style.getPropertyValue('--fit') === fitWas) return;
         pan.settle();
         if (el.hpPet) el.hpPet.refit();
-        if (el.prArrange) el.prArrange.drawn(); // (doing it up: the bar over what's picked out, placed again)
+        if (el.prArrange) el.prArrange.drawn(!on); // (doing it up: the bar over what's picked out, placed again; closer, the view on it)
         pan.edges();
       },
     };
@@ -5189,6 +5197,45 @@
       st.sel = at;
       furnish(el, el.prRoom);
     }
+    // (Closer, and something dragged to an edge of the view: the view glides along that way, and it
+    // with it, so it can be taken right across the room. Faster the further past the edge, and as
+    // fast on any screen, whatever its frame rate: 90 to 640 px a second.)
+    let gliding = 0;
+    let glide = null; // ({ at, pos }: when it last moved, and to where (unrounded))
+    function edgeGlide(now) {
+      gliding = 0;
+      const d = st.drag;
+      const view = el.prView;
+      if (!d || !d.moved || !d.at || !view || view.classList.contains('pr-fit')) return (glide = null);
+      const sc = view.prScroll;
+      const r = sc.getBoundingClientRect();
+      const zone = Math.min(48, r.width * 0.12);
+      const x = d.at.clientX;
+      const over = x < r.left + zone ? x - (r.left + zone) : x > r.right - zone ? x - (r.right - zone) : 0;
+      const most = Math.max(0, sc.scrollWidth - sc.clientWidth);
+      if (!over || (over < 0 && sc.scrollLeft <= 0) || (over > 0 && sc.scrollLeft >= most - 0.5)) return (glide = null); // (as far as it goes)
+      const dt = glide ? Math.min(0.05, (now - glide.at) / 1000) : 1 / 60;
+      const pos = clampTo((glide ? glide.pos : sc.scrollLeft) + Math.sign(over) * Math.min(640, 90 + Math.abs(over) * 10) * dt, 0, most);
+      glide = { at: now, pos };
+      view.prPan.to(pos);
+      const p = spotIn(el, d.at);
+      const P = roomPx(el);
+      moveFrom(st.sel, d.t0, (p.x - d.p.x) / P, (p.y - d.p.y) / P);
+      gliding = requestAnimationFrame(edgeGlide);
+    }
+    // (Closer: the one picked out brought into view (to the middle of it, `mid`), if it's out of it.)
+    function reveal(mid = false) {
+      const view = el.prView;
+      const n = st.on && st.sel >= 0 ? nodeOf(st.sel) : null;
+      if (!n || !view || view.classList.contains('pr-fit')) return;
+      const sc = view.prScroll;
+      const left = n.offsetLeft;
+      const right = left + n.offsetWidth;
+      const pad = 24;
+      if (mid) view.prPan.to((left + right) / 2 - sc.clientWidth / 2);
+      else if (left < sc.scrollLeft + pad) view.prPan.to(left - pad);
+      else if (right > sc.scrollLeft + sc.clientWidth - pad) view.prPan.to(right - sc.clientWidth + pad);
+    }
     // (Moved from where it was, `dx` and `dy` along, in the room's pixels: a pixel at a time, up and
     // down.)
     function moveFrom(i, t0, dx, dy) {
@@ -5256,11 +5303,16 @@
       tools.hidden = true;
       el.classList.add('pr-dragging');
       moveFrom(st.sel, d.t0, (p.x - d.p.x) / P, (p.y - d.p.y) / P);
+      d.at = { clientX: e.clientX, clientY: e.clientY };
+      if (!gliding) gliding = requestAnimationFrame(edgeGlide);
     });
     const end = (e) => {
       const d = st.drag;
       if (!d || e.pointerId !== d.id) return;
       st.drag = null;
+      if (gliding) cancelAnimationFrame(gliding);
+      gliding = 0;
+      glide = null;
       el.classList.remove('pr-dragging');
       if (!d.moved) return show();
       toFront();
@@ -5273,7 +5325,8 @@
       // (Enter, or space: the next thing picked out.)
       if ((e.key === 'Enter' || e.key === ' ') && things().length) {
         e.preventDefault();
-        return select((st.sel + 1) % things().length);
+        select((st.sel + 1) % things().length);
+        return reveal();
       }
       if (st.sel < 0 || !things()[st.sel]) return;
       const step = e.shiftKey ? 4 : 1;
@@ -5293,6 +5346,7 @@
       paintThing(nodeOf(st.sel));
       placeThing(nodeOf(st.sel));
       done();
+      if (by) reveal();
     });
     const arr = {
       // (On, or off: nothing picked out.)
@@ -5308,11 +5362,13 @@
         show();
       },
       select,
-      // (Drawn again: the same one picked out, if it's still there.)
-      drawn() {
+      // (Drawn again: the same one picked out, if it's still there. `look`: closer now, so the view
+      // goes to it.)
+      drawn(look = false) {
         if (st.sel >= things().length) st.sel = -1;
         if (!tools.isConnected) el.append(tools);
         show();
+        if (look) reveal(true);
       },
       get picked() {
         return st.sel;

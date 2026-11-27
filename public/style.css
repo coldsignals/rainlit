@@ -3511,7 +3511,6 @@ button.person.open { background: var(--dusk-hi); }
    theirs yet) dotted round. Its pet keeps out of the way meanwhile. The room stays in view, under
    the box's head, while what's to add to it scrolls by. */
 .pet-dialog.arranging .pr-view { position: sticky; top: var(--stick, 60px); z-index: 2; }
-.pet-dialog.arranging .pr-whole { display: none; }
 .pr-arranging { touch-action: none; cursor: pointer; }
 .pr-arranging:focus { outline: none; }
 .pr-arranging:focus-visible { box-shadow: inset 0 0 0 2px var(--lamp); }
