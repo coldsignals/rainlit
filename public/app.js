@@ -38,6 +38,7 @@ const ANDROID = (() => {
       openExternal: method('openExternal'),
       speak: method('speak'),
       stopSpeaking: method('stopSpeaking'),
+      setTtsAway: method('setTtsAway'), // (the app 1.5.8 on: see sendTtsAway)
       // (Capacitor's own: the clock and battery at the top, dark or light to suit the theme.)
       systemBars: (style) => cap.nativePromise('SystemBars', 'setStyle', { style }),
       addListener: (event, fn) => cap.addListener('Rainlit', event, fn),
@@ -83,10 +84,13 @@ function appNotify(n) {
 }
 
 // The Android app in the background and not in a call: the phone's own notifications make
-// the sounds then (with push, the server sends them). During a call the page keeps working
-// with the screen off (the call's sound is playing anyway), so it makes its own.
+// the sounds then (with push, the server sends them). During a call (a DM call, or a voice
+// channel) the page keeps working with the screen off (the call's sound is playing anyway), so it
+// makes its own, and reads /tts aloud itself, through the call's sound. (2026-11-29: a voice
+// channel didn't count, and its /tts was left to the push note, read as directions are, on the
+// phone's media sound: some phones keep that quiet during a call. Soundboard sounds played.)
 function appAsleep() {
-  return Boolean(ANDROID && S.androidPaused && !S.inCall);
+  return Boolean(ANDROID && S.androidPaused && !S.inCall && !S.voice);
 }
 
 // Whether you're looking at Rainlit right now. Browsers say so through document.hidden and
@@ -15679,6 +15683,7 @@ async function joinVoice(channelId) {
     syncDesktopPtt();
     playCallSound(true);
     if (ANDROID) ANDROID.callStarted({ name: `#${c.name}`, echo: S.micFx.echoCancellation, duck: store.get('duck', 'on') !== 'off' }).catch(() => {});
+    sendBackground(); // (in a call now, as far as the server's concerned: see appAsleep)
     renderVoice();
   } catch (err) {
     if (S.voice !== v) return;
@@ -15739,6 +15744,7 @@ async function leaveVoice({ quiet = false } = {}) {
   el.voiceAudio.replaceChildren();
   el.voiceGrid.replaceChildren(); // (or coming back finds the old tiles, you among them, still there)
   if (ANDROID) ANDROID.callEnded().catch(() => {});
+  sendBackground(); // (out of the call: asleep again, if it's in the background)
   S.pttHeld = false;
   syncDesktopPtt();
   renderTrayIcon(false);
