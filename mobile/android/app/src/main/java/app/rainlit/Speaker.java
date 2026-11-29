@@ -32,6 +32,7 @@ final class Speaker {
     private static final String PREFS = "tts";
     private static TextToSpeech tts = null;
     private static boolean ready = false;
+    private static boolean tried = false; // (its engine's answered: started, or not)
     private static final ArrayDeque<String> waiting = new ArrayDeque<>();
     private static float volume = 1f;
     private static AudioFocusRequest focus = null;
@@ -99,27 +100,40 @@ final class Speaker {
 
     private static void say(Context context, String text, float vol) {
         volume = vol;
+        // (One that wouldn't start last time is tried again, rather than never: its answer can come
+        // at once, before it's been kept, so it's taken after, on the main thread.)
+        if (tts != null && tried && !ready) {
+            try { tts.shutdown(); } catch (Exception e) {}
+            tts = null;
+        }
         if (tts == null) {
             waiting.add(text);
-            tts = new TextToSpeech(context, (status) -> {
-                ready = status == TextToSpeech.SUCCESS;
-                if (!ready) {
-                    waiting.clear();
-                    tts = null;
-                    return;
-                }
-                tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
-                    @Override public void onStart(String id) {}
-                    @Override public void onDone(String id) { finished(context); }
-                    @Override public void onError(String id) { finished(context); }
-                });
-                while (!waiting.isEmpty()) speakNow(context, waiting.poll());
-            });
+            tried = false;
+            ready = false;
+            final TextToSpeech[] made = new TextToSpeech[1];
+            made[0] = new TextToSpeech(context, (status) -> new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> started(context, made[0], status)));
+            tts = made[0];
         } else if (ready) {
             speakNow(context, text);
         } else {
             waiting.add(text);
         }
+    }
+
+    private static void started(Context context, TextToSpeech which, int status) {
+        if (which == null || which != tts) return; // (one since let go)
+        tried = true;
+        ready = status == TextToSpeech.SUCCESS;
+        if (!ready) {
+            waiting.clear();
+            return;
+        }
+        tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+            @Override public void onStart(String id) {}
+            @Override public void onDone(String id) { finished(context); }
+            @Override public void onError(String id) { finished(context); }
+        });
+        while (!waiting.isEmpty()) speakNow(context, waiting.poll());
     }
 
     private static final AudioAttributes ATTRS = new AudioAttributes.Builder()

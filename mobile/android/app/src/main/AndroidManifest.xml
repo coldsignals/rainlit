@@ -50,6 +50,14 @@
         </provider>
     </application>
 
+    <!-- The phone's text-to-speech engine, for /tts read aloud: Android 11 on hides it unless this
+         says Rainlit looks for one (without it, some phones gave Rainlit no voice at all). -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />

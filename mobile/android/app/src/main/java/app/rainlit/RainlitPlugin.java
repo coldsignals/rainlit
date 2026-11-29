@@ -234,7 +234,11 @@ public class RainlitPlugin extends Plugin {
             tts.shutdown();
             tts = null;
             ttsReady = false;
+            ttsTried = false;
         }
+        ttsWaiting.clear();
+        for (PluginCall c : ttsChecks.values()) c.resolve(new JSObject());
+        ttsChecks.clear();
         getContext().unregisterComponentCallbacks(memoryWatch);
     }
 
@@ -560,11 +564,18 @@ public class RainlitPlugin extends Plugin {
     // ----- /tts: a message read aloud (app.js speak) -----
     // Android's own voice (the page's speech synthesis doesn't work in a WebView). Made the first
     // time, then kept; during a call it goes out as the call's voice does (the same route: a car's
-    // Bluetooth, say), otherwise as media.
+    // Bluetooth, say), otherwise as media. (The phone's engine is seen through the manifest's
+    // <queries>: without it, Android 11 on hid it on some phones.) One that wouldn't start is tried
+    // again the next time, rather than never. Settings' Test asks how it went (check): said (it
+    // started), or not, and why: no engine to start, or it wouldn't say it, or nothing heard back.
+    // All of it on the main thread (its answers come on others).
 
     private TextToSpeech tts = null;
     private boolean ttsReady = false;
-    private final java.util.ArrayDeque<String> ttsWaiting = new java.util.ArrayDeque<>();
+    private boolean ttsTried = false; // (its engine's answered: started, or not)
+    private final java.util.ArrayDeque<String[]> ttsWaiting = new java.util.ArrayDeque<>(); // ({ text, id }, till it's started)
+    private final java.util.HashMap<String, PluginCall> ttsChecks = new java.util.HashMap<>(); // (utterance id: Test's call, answered)
+    private final Handler ttsMain = new Handler(android.os.Looper.getMainLooper());
 
     private float ttsVolume = 1f;
 
@@ -573,27 +584,75 @@ public class RainlitPlugin extends Plugin {
         String text = call.getString("text", "");
         Float v = call.getFloat("volume");
         if (v != null) ttsVolume = Math.max(0.1f, Math.min(1f, v));
-        if (text.isEmpty()) {
-            call.resolve();
-            return;
-        }
-        if (tts == null) {
-            ttsWaiting.add(text);
-            tts = new TextToSpeech(getContext().getApplicationContext(), (status) -> {
-                ttsReady = status == TextToSpeech.SUCCESS;
-                if (!ttsReady) {
-                    ttsWaiting.clear();
-                    return;
-                }
-                while (!ttsWaiting.isEmpty()) say(ttsWaiting.poll());
-            });
-        } else if (ttsReady) {
-            say(text);
-        }
-        call.resolve();
+        boolean check = Boolean.TRUE.equals(call.getBoolean("check", false));
+        if (text.isEmpty() || !check) call.resolve();
+        if (text.isEmpty()) return;
+        ttsMain.post(() -> {
+            String id = "rainlit-" + System.nanoTime();
+            if (check) {
+                ttsChecks.put(id, call);
+                ttsMain.postDelayed(() -> ttsAnswer(id, false, "timeout"), 8000); // (nothing heard back)
+            }
+            if (tts != null && ttsReady) {
+                say(text, id);
+            } else {
+                ttsWaiting.add(new String[] { text, id });
+                ttsStart();
+            }
+        });
     }
 
-    private void say(String text) {
+    // (The phone's engine, started if it isn't, or again if it wouldn't start last time. Its answer
+    // is taken on the main thread, after it's kept: it can come at once, before it's been made.)
+    private void ttsStart() {
+        if (tts != null && ttsTried && !ttsReady) {
+            try { tts.shutdown(); } catch (Exception e) {}
+            tts = null;
+        }
+        if (tts != null) return;
+        ttsTried = false;
+        ttsReady = false;
+        final TextToSpeech[] made = new TextToSpeech[1];
+        made[0] = new TextToSpeech(getContext().getApplicationContext(), (status) -> ttsMain.post(() -> ttsStarted(made[0], status)));
+        tts = made[0];
+    }
+
+    private void ttsStarted(TextToSpeech which, int status) {
+        if (which == null || which != tts) return; // (one since let go)
+        ttsTried = true;
+        ttsReady = status == TextToSpeech.SUCCESS;
+        if (!ttsReady) {
+            while (!ttsWaiting.isEmpty()) ttsAnswer(ttsWaiting.poll()[1], false, "engine");
+            return;
+        }
+        tts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
+            @Override public void onStart(String id) { ttsMain.post(() -> ttsAnswer(id, true, null)); }
+            @Override public void onDone(String id) {}
+            @Override public void onError(String id) { ttsMain.post(() -> ttsAnswer(id, false, "error")); }
+            @Override public void onError(String id, int code) { ttsMain.post(() -> ttsAnswer(id, false, "error " + code)); }
+            @Override public void onStop(String id, boolean interrupted) { ttsMain.post(() -> ttsAnswer(id, null, null)); }
+        });
+        while (!ttsWaiting.isEmpty()) {
+            String[] w = ttsWaiting.poll();
+            say(w[0], w[1]);
+        }
+    }
+
+    // (Test's answer, if it's waiting for one: said (true), or not (false) and why, or stopped
+    // first (null: no telling). With the engine asked, for its diagnostics.)
+    private void ttsAnswer(String id, Boolean ok, String why) {
+        PluginCall call = ttsChecks.remove(id);
+        if (call == null) return;
+        JSObject r = new JSObject();
+        if (ok != null) r.put("ok", ok.booleanValue());
+        if (why != null) r.put("why", why);
+        try {
+            if (tts != null && ttsReady) r.put("engine", tts.getDefaultEngine());
+        } catch (Exception e) {}
+        call.resolve(r);
+    }
+
+    private void say(String text, String id) {
         boolean inCall = CallService.running;
         tts.setAudioAttributes(new AudioAttributes.Builder()
             .setUsage(inCall ? AudioAttributes.USAGE_VOICE_COMMUNICATION : AudioAttributes.USAGE_MEDIA)
@@ -601,7 +660,7 @@ public class RainlitPlugin extends Plugin {
             .build());
         android.os.Bundle params = new android.os.Bundle();
         params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, ttsVolume);
-        tts.speak(text, TextToSpeech.QUEUE_ADD, params, "rainlit-" + System.nanoTime());
+        if (tts.speak(text, TextToSpeech.QUEUE_ADD, params, id) != TextToSpeech.SUCCESS) ttsAnswer(id, false, "speak");
     }
 
     // (Whether a /tts message is read aloud with the app in the background or closed, and how
@@ -615,9 +674,28 @@ public class RainlitPlugin extends Plugin {
 
     @PluginMethod
     public void stopSpeaking(PluginCall call) {
-        ttsWaiting.clear();
-        if (tts != null && ttsReady) tts.stop();
+        ttsMain.post(() -> {
+            for (String[] w : ttsWaiting) ttsAnswer(w[1], null, null);
+            ttsWaiting.clear();
+            if (tts != null && ttsReady) tts.stop();
+        });
         call.resolve();
+    }
+
+    // (The phone's text-to-speech settings: its engine, and its voice's data, to see to. Settings'
+    // Test offers it when nothing was said.)
+    @PluginMethod
+    public void openTtsSettings(PluginCall call) {
+        for (String action : new String[] { "com.android.settings.TTS_SETTINGS", android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS, android.provider.Settings.ACTION_SETTINGS }) {
+            try {
+                getContext().startActivity(new Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                call.resolve();
+                return;
+            } catch (Exception e) {
+                // (not on this phone: the next)
+            }
+        }
+        call.reject("Couldn't open the phone's settings");
     }
 
     // ----- Notifications while the app is running -----

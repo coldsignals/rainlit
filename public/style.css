@@ -4443,3 +4443,11 @@ button.perk-tag:hover { filter: brightness(1.08); }
 @media (prefers-reduced-motion: reduce) {
   .glow-dialog[open], .glow-sparks, .glow-drop, .glow-themes .tm-main, .glow-themes .tm-main::after, .glow-levels img { animation: none !important; }
 }
+
+/* Settings' /tts Test, when nothing came out of the phone's voice: why, and its settings. */
+.tts-problem {
+  display: grid; justify-items: start; gap: 8px; margin-top: 8px; padding: 9px 11px;
+  border: 1px solid var(--danger); border-radius: 10px; background: var(--danger-soft); color: var(--danger-text);
+  font-size: 13px; line-height: 1.4;
+}
+.tts-problem[hidden] { display: none; }
