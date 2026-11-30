@@ -672,6 +672,79 @@
     return s;
   }
 
+  // ---------- Dial-up ----------
+  // An old browser's page (the Rain95 and RainXP backgrounds) comes in as one did over a modem: its
+  // words at once, near enough, top to bottom; its pictures (pictures, stickers, buttons, videos) one
+  // after another down the page, each from its top down a few rows at a time, over the box an old
+  // browser drew for one still to come. Each next one starts as the last is half in (a browser
+  // fetched two at once); a big one takes longer; all of it, 4 seconds at most. As the page is
+  // arrived at (mount's arrive), and again when its Reload is pressed (homepage-scenes.js). Not
+  // while it's being made, nor for anyone who'd rather things didn't move. (Each piece is clipped
+  // from below while it comes in: clipped away, it can't be clicked yet either, as a picture that
+  // hadn't come couldn't be.) Returns how long it all takes, in seconds.
+  const DIAL_UP = { browser95: '95', browserxp: 'xp' };
+  const PICTURES = new Set(['image', 'sticker', 'button', 'video']);
+  function dialUp(canvas, pieces, style) {
+    for (const a of canvas.hpDialing || []) a.cancel();
+    for (const b of canvas.querySelectorAll(':scope > .hp-dialup-box')) b.remove();
+    canvas.hpDialing = [];
+    if (calmMedia().matches || typeof canvas.animate !== 'function') return 0;
+    const byId = new Map((pieces || []).map((p) => [p.id, p]));
+    const list = [...canvas.querySelectorAll(':scope > .hp-piece')]
+      .map((n) => ({ n, p: byId.get(n.dataset.id) }))
+      .filter((x) => x.p)
+      .sort((a, b) => a.p.y - b.p.y || a.p.x - b.p.x);
+    const plan = [];
+    let words = 0.05;
+    let pics = 0.3;
+    for (const { n, p } of list) {
+      if (PICTURES.has(p.t)) {
+        const w = Math.max(1, p.w || 40);
+        const h = Math.max(1, p.h || 40);
+        const d = Math.min(1.4, Math.max(0.35, 0.3 + (w * h) / 180000));
+        plan.push({ n, pic: true, start: pics, d, rows: Math.min(28, Math.max(4, Math.round(h / 10))) });
+        pics += d * 0.55;
+      } else {
+        plan.push({ n, pic: false, start: words, d: 0.16, rows: 3 });
+        words += 0.04;
+      }
+    }
+    const end = plan.reduce((m, x) => Math.max(m, x.start + x.d), 0);
+    const k = end > 4 ? 4 / end : 1;
+    for (const x of plan) {
+      let box = null;
+      if (x.pic) {
+        // (The box a picture still to come had: where it goes, its size, turned as it is.)
+        box = document.createElement('div');
+        box.className = `hp-dialup-box hp-dialup-${style}`;
+        box.setAttribute('aria-hidden', 'true');
+        const s = x.n.style;
+        Object.assign(box.style, { left: s.left, top: s.top, width: s.width, height: s.height || `${x.n.offsetHeight}px`, transform: s.transform });
+        x.n.before(box);
+      }
+      const turn = x.start * k * 1000;
+      // (A picture keeps its top row while it waits: one clipped away altogether isn't fetched at
+      // all, by a browser putting off pictures till they're in view. Not fetched, it's nothing there.)
+      const from = x.pic ? 'inset(0 0 calc(100% - 1px) 0)' : 'inset(0 0 100% 0)';
+      const anim = x.n.animate([{ clipPath: from }, { clipPath: 'inset(0 0 0% 0)' }], {
+        duration: Math.max(120, x.d * k * 1000), delay: x.pic ? 0 : turn, easing: `steps(${x.rows}, end)`, fill: 'backwards',
+      });
+      canvas.hpDialing.push(anim);
+      if (box) anim.finished.then(() => box.remove(), () => box.remove());
+      if (!x.pic) continue;
+      // (A picture comes in once its turn's come and it's here, fetched and ready to show: till
+      // then, held at its start, none of it showing. One slow to come lets the next go first, as a
+      // browser's did; one further down comes when it's scrolled to, and fetched then.)
+      anim.pause();
+      const img = x.n.querySelector('img');
+      const here = img && img.decode ? img.decode().catch(() => {}) : Promise.resolve();
+      Promise.all([here, new Promise((done) => setTimeout(done, turn))]).then(() => {
+        if (anim.playState === 'paused') anim.play(); // (not if it's been let go: Reload, or the page gone)
+      });
+    }
+    return end * k;
+  }
+
   // ---------- Pieces ----------
 
   // A ragged edge (for tape and torn paper): points along one side, as a clip path.
@@ -5856,7 +5929,8 @@
   // Draws a page into `page` (an element that scrolls): its background, the weather, and a
   // canvas with its pieces (and its pet), scaled to fit. Returns { doc, canvas, fit }. (data: the
   // page as the server sends it. opts: edit, and in the app, report(what), to report a question
-  // in your own box.)
+  // in your own box; arrive: it's being arrived at (opened, not drawn again), for an old browser's
+  // page to come in as over dial-up.)
   function mount(page, data, opts = {}) {
     const doc = data.doc || starter();
     const ctx = {
@@ -5895,10 +5969,14 @@
     room.append(sky, stage);
     page.append(room);
     if (doc.bg && doc.bg.kind === 'scene') {
+      // (An old browser's page comes in as over dial-up, as it's arrived at, and again on Reload.)
+      const dial = !ctx.edit && DIAL_UP[doc.bg.scene];
+      const firstLoad = dial && opts.arrive ? dialUp(canvas, doc.pieces, dial) : 0;
       page.hpScene = sceneOn(page, room, doc.bg, {
         name: ctx.owner.displayName || ctx.owner.username || '',
         // (An old browser's page: a picture on it, repeated or stretched.)
         picture: doc.bg.pagePic && ctx.fileUrl ? { url: ctx.fileUrl(doc.bg.pagePic), fit: doc.bg.pageFit === 'stretch' ? 'stretch' : 'tile' } : null,
+        ...(dial ? { firstLoad, reload: () => dialUp(canvas, doc.pieces, dial) } : {}),
       });
     }
     if (!ctx.edit) firstSongStarts(page, canvas, opts);

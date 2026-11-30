@@ -33,7 +33,7 @@
     return;
   }
 
-  const shown = H.mount(page, data);
+  const shown = H.mount(page, data, { arrive: true });
   document.title = shown.doc.title || `${data.owner.displayName}'s homepage`;
   if (data.mine) {
     document.getElementById('hp-mine').hidden = false;

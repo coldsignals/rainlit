@@ -106,6 +106,7 @@
     }
     state.data = data;
     state.doc = clone(data.doc || H.starter());
+    state.arriving = true; // (opened: an old browser's page comes in as over dial-up)
     draw();
     renderBar();
     if (edit && data.mine) startEditing();
@@ -122,7 +123,8 @@
     const top = page.scrollTop;
     const doc = state.trying ? tried() : state.doc;
     const { owner, views, pet, mine } = state.data;
-    state.mounted = H.mount(page, { owner, doc, views, pet, mine }, { edit: state.editing, report: app.report, quiet: Boolean(app.inCall && app.inCall()) });
+    state.mounted = H.mount(page, { owner, doc, views, pet, mine }, { edit: state.editing, report: app.report, quiet: Boolean(app.inCall && app.inCall()), arrive: state.arriving });
+    state.arriving = false;
     page.scrollTop = top;
     if (state.editing) drawPicked();
   }
@@ -194,6 +196,7 @@
     $('homepage').classList.remove('hp-editing');
     $('hp-dock').hidden = true;
     renderBar();
+    state.arriving = true; // (done: as it's seen, coming in)
     draw();
   }
 

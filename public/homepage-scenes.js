@@ -2455,7 +2455,9 @@ function oldBrowser(style) {
     let px = null;
     let py = null;
     let clock = 0;
-    let loading = null; // ({ t, of }: a page loading, so far)
+    // (A page loading, so far: { t, of }. As the page opens, the page itself coming in (homepage.js
+    // dialUp: opts.firstLoad, how long that takes), its status bar saying so till it's in.)
+    let loading = opts.firstLoad > 0 ? { t: 0, of: opts.firstLoad } : null;
     let nextLoad = rand(14, 26);
     let layers = null; // ({ top, bottom, left, right }: its window's own layers, in front of the page)
     let behind = false; // (the page behind them drawn, since it last changed)
@@ -2829,8 +2831,13 @@ function oldBrowser(style) {
       }
       if (layers) gb.restore();
     };
-    const startLoad = () => {
-      if (!loading) loading = { t: 0, of: rand(1.8, 3.2) };
+    // (Pressed for, with one of its buttons: the page itself loads again (homepage.js dialUp, its
+    // pictures coming in again), and the status bar takes as long as that does. Otherwise, now and
+    // then, by itself: only the status bar and the throbber.)
+    const startLoad = (byHand = false) => {
+      if (loading) return;
+      const again = byHand && typeof opts.reload === 'function' ? Number(opts.reload()) || 0 : 0;
+      loading = { t: 0, of: again > 0 ? again : rand(1.8, 3.2) };
     };
     return {
       fps: 20, // (a frame every 50 ms at most: slower, and its clock would lag)
@@ -2866,7 +2873,7 @@ function oldBrowser(style) {
       poke(x, y) {
         const tb = L.throb;
         const onButton = L.buttons.some((bt) => x >= bt.x && x < bt.x + bt.w && y >= bt.y && y < bt.y + bt.h);
-        if (onButton || (x >= tb.x && x < tb.x + tb.w && y >= tb.y && y < tb.y + tb.h)) startLoad();
+        if (onButton || (x >= tb.x && x < tb.x + tb.w && y >= tb.y && y < tb.y + tb.h)) startLoad(true);
       },
       still() {
         paint();

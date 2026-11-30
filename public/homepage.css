@@ -1621,3 +1621,12 @@ li:hover > .msg-face .fx *, li:hover > .msg-face .fx *::before, li:hover > .msg-
 .hp-chromed .hp-stage { margin-top: var(--hp-chrome-top, 0px); margin-bottom: var(--hp-chrome-bottom, 0px); }
 .hp-page.hp-chromed ~ .hp-unzoom { bottom: 36px; } /* (over its status bar) */
 .hp-page.hp-chromed ~ .hp-toast { bottom: 38px; }
+
+/* An old browser's box for a picture still to come (homepage.js dialUp): its outline, and a little
+   picture in its corner; the picture comes in over it, from the top, and it goes. */
+.hp-dialup-box {
+  position: absolute; box-sizing: border-box; transform-origin: 50% 50%; pointer-events: none;
+  background: no-repeat 4px 4px / 14px 14px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Crect x='0.5' y='0.5' width='13' height='13' fill='%23ffffff' stroke='%23808080'/%3E%3Cpath d='M2 12l3-5 2 3 2-2 3 4z' fill='%233c8d3c'/%3E%3Ccircle cx='9.6' cy='4.4' r='1.6' fill='%23e0a800'/%3E%3C/svg%3E");
+}
+.hp-dialup-95 { border: 1px solid; border-color: #808080 #dfdfdf #dfdfdf #808080; box-shadow: inset 1px 1px 0 #404040; } /* (sunken; its light edges seen on a white page too) */
+.hp-dialup-xp { border: 1px solid #a7a6aa; }
