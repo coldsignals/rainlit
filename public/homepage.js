@@ -673,76 +673,157 @@
   }
 
   // ---------- Dial-up ----------
-  // An old browser's page (the Rain95 and RainXP backgrounds) comes in as one did over a modem: its
-  // words at once, near enough, top to bottom; its pictures (pictures, stickers, buttons, videos) one
-  // after another down the page, each from its top down a few rows at a time, over the box an old
-  // browser drew for one still to come. Each next one starts as the last is half in (a browser
-  // fetched two at once); a big one takes longer; all of it, 4 seconds at most. As the page is
-  // arrived at (mount's arrive), and again when its Reload is pressed (homepage-scenes.js). Not
-  // while it's being made, nor for anyone who'd rather things didn't move. (Each piece is clipped
-  // from below while it comes in: clipped away, it can't be clicked yet either, as a picture that
-  // hadn't come couldn't be.) Returns how long it all takes, in seconds.
+  // An old browser's page (the Rain95 and RainXP backgrounds) comes in as one did over a modem
+  // (2026-11-30; slower, and with its stalls, 2026-12-01). A pretend line brings so much a second,
+  // unevenly, and every few seconds stalls: everything on it waits a moment, then carries on. The
+  // page's words come first, one after another, each from its top a line at a time; its pictures
+  // (pictures, stickers, buttons, videos) two at a time down the page, each asked for (a moment,
+  // nothing back yet), then from its top a few rows at a time as its share of the line brings them,
+  // over the box an old browser drew for one still to come. A big one takes longer; a page with a
+  // lot on it gets a faster line, so it's in in about 8 seconds, stalls aside. A picture comes in
+  // once it's here (fetched): one slow to come lets the next go first, and one further down comes
+  // when it's scrolled to and fetched. As the page is arrived at (mount's arrive), and again when its
+  // Reload's pressed (homepage-scenes.js: its status bar follows this, how far it's got, and says Done
+  // when it's in). Not while it's being made, nor for anyone who'd rather things didn't move. Each
+  // piece is clipped from below while it comes in (an animation, held where the line's got to, so a
+  // piece's own clip, tape's torn edge, say, is back after): clipped away, it can't be clicked yet
+  // either, as a picture that hadn't come couldn't be. Returns { progress, done, stop }, or null.
   const DIAL_UP = { browser95: '95', browserxp: 'xp' };
   const PICTURES = new Set(['image', 'sticker', 'button', 'video']);
+  const LINE = 36000; // (what the line brings a second, in a picture's pixels: a 320 by 200 one alone, in about 2 s)
   function dialUp(canvas, pieces, style) {
-    for (const a of canvas.hpDialing || []) a.cancel();
+    if (canvas.hpDial) canvas.hpDial.stop();
+    canvas.hpDial = null;
     for (const b of canvas.querySelectorAll(':scope > .hp-dialup-box')) b.remove();
-    canvas.hpDialing = [];
-    if (calmMedia().matches || typeof canvas.animate !== 'function') return 0;
+    if (calmMedia().matches || typeof canvas.animate !== 'function') return null;
+    let timer = 0;
+    let stopped = false;
+    const wake = () => {
+      if (stopped || timer) return;
+      timer = setTimeout(tick, 30);
+    };
     const byId = new Map((pieces || []).map((p) => [p.id, p]));
-    const list = [...canvas.querySelectorAll(':scope > .hp-piece')]
+    const items = [...canvas.querySelectorAll(':scope > .hp-piece')]
       .map((n) => ({ n, p: byId.get(n.dataset.id) }))
       .filter((x) => x.p)
-      .sort((a, b) => a.p.y - b.p.y || a.p.x - b.p.x);
-    const plan = [];
-    let words = 0.05;
-    let pics = 0.3;
-    for (const { n, p } of list) {
-      if (PICTURES.has(p.t)) {
-        const w = Math.max(1, p.w || 40);
-        const h = Math.max(1, p.h || 40);
-        const d = Math.min(1.4, Math.max(0.35, 0.3 + (w * h) / 180000));
-        plan.push({ n, pic: true, start: pics, d, rows: Math.min(28, Math.max(4, Math.round(h / 10))) });
-        pics += d * 0.55;
-      } else {
-        plan.push({ n, pic: false, start: words, d: 0.16, rows: 3 });
-        words += 0.04;
+      .sort((a, b) => a.p.y - b.p.y || a.p.x - b.p.x)
+      .map(({ n, p }) => {
+        const pic = PICTURES.has(p.t);
+        const h = Math.max(1, (p.t === 'text' ? n.offsetHeight : p.h) || 40);
+        const x = { n, pic, h, work: pic ? Math.max(1, p.w || 40) * h : 0, got: 0, shown: 0, state: 'waiting', here: !pic, asked: 0, box: null };
+        // (A picture keeps its top row while it waits: one clipped away altogether isn't fetched at
+        // all, by a browser putting off pictures till they're in view. Not fetched, it's nothing there.)
+        const from = pic ? 'inset(0 0 calc(100% - 1px) 0)' : 'inset(0 0 100% 0)';
+        x.anim = n.animate([{ clipPath: from }, { clipPath: 'inset(0 0 0% 0)' }], { duration: 1000, fill: 'both' });
+        x.anim.pause();
+        x.anim.currentTime = 0;
+        if (pic) {
+          // (The box a picture still to come had: where it goes, its size, turned as it is.)
+          const box = document.createElement('div');
+          box.className = `hp-dialup-box hp-dialup-${style}`;
+          box.setAttribute('aria-hidden', 'true');
+          const st = n.style;
+          Object.assign(box.style, { left: st.left, top: st.top, width: st.width, height: st.height || `${n.offsetHeight}px`, transform: st.transform });
+          n.before(box);
+          x.box = box;
+          const img = n.querySelector('img');
+          (img && img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(() => {
+            x.here = true;
+            wake();
+          });
+        }
+        return x;
+      });
+    if (!items.length) return null;
+    const words = items.filter((x) => !x.pic);
+    const pics = items.filter((x) => x.pic);
+    const line = Math.max(LINE, pics.reduce((sum, x) => sum + x.work, 0) / 8);
+    const t0 = performance.now();
+    let last = t0;
+    let stallTill = 0;
+    let nextStall = 1 + Math.random() * 2; // (seconds of coming in till the line stalls)
+    const seconds = () => (performance.now() - t0) / 1000;
+    // (Shown as far as the line's got: a few rows at a time, held there.)
+    const show = (x, row) => {
+      const q = Math.min(1, (Math.floor((x.got * x.h) / row) * row) / x.h);
+      if (q === x.shown) return;
+      x.shown = q;
+      x.anim.currentTime = q * 999;
+    };
+    const finish = (x) => {
+      x.state = 'done';
+      x.got = 1;
+      x.anim.cancel(); // (all of it, and its own clip back)
+      if (x.box) x.box.remove();
+    };
+    function stop() {
+      stopped = true;
+      clearTimeout(timer);
+      timer = 0;
+      for (const x of items) {
+        x.anim.cancel();
+        if (x.box) x.box.remove();
       }
     }
-    const end = plan.reduce((m, x) => Math.max(m, x.start + x.d), 0);
-    const k = end > 4 ? 4 / end : 1;
-    for (const x of plan) {
-      let box = null;
-      if (x.pic) {
-        // (The box a picture still to come had: where it goes, its size, turned as it is.)
-        box = document.createElement('div');
-        box.className = `hp-dialup-box hp-dialup-${style}`;
-        box.setAttribute('aria-hidden', 'true');
-        const s = x.n.style;
-        Object.assign(box.style, { left: s.left, top: s.top, width: s.width, height: s.height || `${x.n.offsetHeight}px`, transform: s.transform });
-        x.n.before(box);
+    function tick() {
+      timer = 0;
+      if (stopped) return;
+      if (!canvas.isConnected) return stop();
+      const now = performance.now();
+      const dt = Math.min(0.5, (now - last) / 1000);
+      last = now;
+      const t = seconds();
+      if (t >= stallTill) {
+        nextStall -= dt;
+        if (nextStall <= 0) {
+          // (The line stalls: everything on it waits a moment.)
+          stallTill = t + 0.35 + Math.random() * 0.85;
+          nextStall = 1.4 + Math.random() * 2.6;
+        } else {
+          const got = dt * (0.3 + Math.random() * 1.4); // (so many seconds' worth: it comes unevenly)
+          // The words: one after another, each from its top, a line at a time.
+          const word = t > 0.3 && words.find((x) => x.state !== 'done');
+          if (word) {
+            word.state = 'coming';
+            word.got = Math.min(1, word.got + got / (0.45 + word.h / 500));
+            if (word.got >= 1) finish(word);
+            else show(word, 8);
+          }
+          // The pictures: two at a time, down the page, each once it's here (and the page's first
+          // words have started); asked for, a moment with nothing back, then its share of the line.
+          const coming = pics.filter((x) => x.state === 'coming');
+          for (const x of pics) {
+            if (coming.length >= 2 || t < 0.8) break;
+            if (x.state !== 'waiting' || !x.here) continue;
+            x.state = 'coming';
+            x.asked = 0.3 + Math.random() * 0.6;
+            coming.push(x);
+          }
+          const share = coming.length ? (line * got) / coming.length : 0;
+          for (const x of coming) {
+            if (x.asked > 0) {
+              x.asked -= dt;
+              continue;
+            }
+            x.got = Math.min(1, x.got + share / x.work);
+            if (x.got >= 1) finish(x);
+            else show(x, 4);
+          }
+        }
       }
-      const turn = x.start * k * 1000;
-      // (A picture keeps its top row while it waits: one clipped away altogether isn't fetched at
-      // all, by a browser putting off pictures till they're in view. Not fetched, it's nothing there.)
-      const from = x.pic ? 'inset(0 0 calc(100% - 1px) 0)' : 'inset(0 0 100% 0)';
-      const anim = x.n.animate([{ clipPath: from }, { clipPath: 'inset(0 0 0% 0)' }], {
-        duration: Math.max(120, x.d * k * 1000), delay: x.pic ? 0 : turn, easing: `steps(${x.rows}, end)`, fill: 'backwards',
-      });
-      canvas.hpDialing.push(anim);
-      if (box) anim.finished.then(() => box.remove(), () => box.remove());
-      if (!x.pic) continue;
-      // (A picture comes in once its turn's come and it's here, fetched and ready to show: till
-      // then, held at its start, none of it showing. One slow to come lets the next go first, as a
-      // browser's did; one further down comes when it's scrolled to, and fetched then.)
-      anim.pause();
-      const img = x.n.querySelector('img');
-      const here = img && img.decode ? img.decode().catch(() => {}) : Promise.resolve();
-      Promise.all([here, new Promise((done) => setTimeout(done, turn))]).then(() => {
-        if (anim.playState === 'paused') anim.play(); // (not if it's been let go: Reload, or the page gone)
-      });
+      // (On, while there's something to bring; a picture still on its way wakes it when it's here.)
+      if (items.some((x) => x.state === 'coming' || (x.state === 'waiting' && x.here))) timer = setTimeout(tick, 60 + Math.random() * 110);
     }
-    return end * k;
+    const handle = {
+      // (How far it's got, for the status bar: every piece alike.)
+      progress: () => items.reduce((sum, x) => sum + (x.state === 'done' ? 1 : x.shown), 0) / items.length,
+      // (In: all of it that's here (a picture still on its way after 8 s isn't waited for).)
+      done: () => items.every((x) => x.state === 'done' || (!x.here && seconds() > 8)),
+      stop,
+    };
+    canvas.hpDial = handle;
+    timer = setTimeout(tick, 60);
+    return handle;
   }
 
   // ---------- Pieces ----------
@@ -5971,7 +6052,7 @@
     if (doc.bg && doc.bg.kind === 'scene') {
       // (An old browser's page comes in as over dial-up, as it's arrived at, and again on Reload.)
       const dial = !ctx.edit && DIAL_UP[doc.bg.scene];
-      const firstLoad = dial && opts.arrive ? dialUp(canvas, doc.pieces, dial) : 0;
+      const firstLoad = dial && opts.arrive ? dialUp(canvas, doc.pieces, dial) : null;
       page.hpScene = sceneOn(page, room, doc.bg, {
         name: ctx.owner.displayName || ctx.owner.username || '',
         // (An old browser's page: a picture on it, repeated or stretched.)

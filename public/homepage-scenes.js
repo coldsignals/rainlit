@@ -2455,9 +2455,11 @@ function oldBrowser(style) {
     let px = null;
     let py = null;
     let clock = 0;
-    // (A page loading, so far: { t, of }. As the page opens, the page itself coming in (homepage.js
-    // dialUp: opts.firstLoad, how long that takes), its status bar saying so till it's in.)
-    let loading = opts.firstLoad > 0 ? { t: 0, of: opts.firstLoad } : null;
+    // (A page loading, so far: { t, of, follow }. The page itself coming in (homepage.js dialUp)
+    // gives `follow`, how far it's got and whether it's in: the status bar goes by that, stalls and
+    // all, and says Done when it's in (a minute at most). As the page opens: opts.firstLoad.)
+    const following = (f) => (f && typeof f.progress === 'function' && typeof f.done === 'function' ? f : null);
+    let loading = following(opts.firstLoad) ? { t: 0, of: 60, follow: opts.firstLoad } : null;
     let nextLoad = rand(14, 26);
     let layers = null; // ({ top, bottom, left, right }: its window's own layers, in front of the page)
     let behind = false; // (the page behind them drawn, since it last changed)
@@ -2815,7 +2817,7 @@ function oldBrowser(style) {
       const said = loading ? (loading.t < 0.4 ? 'Looking up host: www.rainlit.app...' : 'Transferring data from www.rainlit.app...') : xp ? 'Done' : 'Document: Done';
       text(gb, said, xp ? 8 : 10, sy + L.status / 2 - (xp ? 0 : 1), { max: w - 180 });
       if (loading) {
-        const k2 = Math.min(1, loading.t / loading.of);
+        const k2 = loading.follow ? Math.max(0, Math.min(1, loading.follow.progress())) : Math.min(1, loading.t / loading.of);
         if (xp) {
           const bx = w - 250;
           gb.strokeStyle = '#a5a598';
@@ -2836,8 +2838,8 @@ function oldBrowser(style) {
     // then, by itself: only the status bar and the throbber.)
     const startLoad = (byHand = false) => {
       if (loading) return;
-      const again = byHand && typeof opts.reload === 'function' ? Number(opts.reload()) || 0 : 0;
-      loading = { t: 0, of: again > 0 ? again : rand(1.8, 3.2) };
+      const again = byHand && typeof opts.reload === 'function' ? following(opts.reload()) : null;
+      loading = again ? { t: 0, of: 60, follow: again } : { t: 0, of: rand(1.8, 3.2) };
     };
     return {
       fps: 20, // (a frame every 50 ms at most: slower, and its clock would lag)
@@ -2859,7 +2861,10 @@ function oldBrowser(style) {
         clock += dt;
         if (loading) {
           loading.t += dt;
-          if (loading.t > loading.of + 0.3) {
+          // (Following the page coming in: done when it's in. Otherwise, when its time's up.)
+          if (loading.follow && loading.doneAt === undefined && loading.follow.done()) loading.doneAt = loading.t;
+          const end = loading.follow && loading.doneAt === undefined ? loading.of : Math.min(loading.of, loading.doneAt === undefined ? loading.of : loading.doneAt);
+          if (loading.t > end + 0.3) {
             loading = null;
             nextLoad = rand(18, 40);
           }
