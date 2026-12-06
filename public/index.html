@@ -510,6 +510,7 @@
           </div>
           <div class="peer-name"><span id="peer-name"></span></div>
           <p id="peer-idle" class="peer-idle" title="Still in the call, but away for now" hidden>Away</p>
+          <button id="peer-show-cam" class="small-btn peer-show-cam" type="button" title="You hid their camera: show it again" hidden>Show camera</button>
           <div id="peer-away" class="peer-away" hidden>
             <p class="peer-away-title">Lost connection <span id="peer-away-time"></span></p>
             <p>You're still in the call. They'll rejoin automatically when they're back online.</p>
@@ -535,6 +536,10 @@
         </button>
         <button id="pin-btn" class="icon-btn ghost stage-btn third" type="button" aria-label="Keep on top of other windows" title="Keep on top of other windows" hidden>
           <svg class="icon"><use href="#i-pin"/></svg>
+        </button>
+        <!-- (Hide camera: theirs, not shown here, and not sent here; just for this call.) -->
+        <button id="hide-cam-btn" class="icon-btn ghost stage-btn left" type="button" aria-label="Hide their camera" title="Hide their camera (just for you, this call)" hidden>
+          <svg class="icon"><use href="#i-cam-off"/></svg>
         </button>
 
         <div id="self-view" class="self-view" hidden>
@@ -756,6 +761,7 @@
         <input id="pm-volume" type="range" min="0" max="500" step="5" value="100" aria-label="Their volume, for you" />
       </label>
       <button id="pm-mute-them" class="pm-check" type="button" role="menuitemcheckbox" aria-checked="false">Mute for me</button>
+      <button id="pm-hide-cam" class="pm-check" type="button" role="menuitemcheckbox" aria-checked="false" hidden>Hide camera</button>
     </div>
     <div role="group">
       <button id="pm-profile" type="button" role="menuitem">Profile</button>

@@ -152,8 +152,8 @@ for (const id of [
   'admin', 'invite-btn', 'invite-list', 'user-list', 'trace-list', 'report-list', 'report-dialog', 'report-form', 'report-title', 'report-text', 'report-danger', 'report-note', 'report-block-field', 'report-block', 'report-block-text', 'report-error', 'report-send',
   'call', 'call-resize', 'call-dot', 'room-label', 'call-timer', 'status-text', 'status-detail', 'settings-btn',
   'stage', 'remote-video', 'call-grid', 'waiting', 'waiting-title', 'waiting-text', 'ring-again-btn',
-  'peer-card', 'peer-avatar', 'peer-initial', 'peer-photo', 'peer-name', 'peer-muted', 'peer-idle', 'peer-away', 'peer-away-time', 'offline-banner',
-  'video-label', 'video-muted', 'video-name', 'video-idle', 'fullscreen-btn', 'popout-btn', 'pin-btn', 'self-view', 'local-video',
+  'peer-card', 'peer-avatar', 'peer-initial', 'peer-photo', 'peer-name', 'peer-muted', 'peer-idle', 'peer-show-cam', 'peer-away', 'peer-away-time', 'offline-banner',
+  'video-label', 'video-muted', 'video-name', 'video-idle', 'fullscreen-btn', 'popout-btn', 'pin-btn', 'hide-cam-btn', 'self-view', 'local-video',
   'chat-log', 'chat-form', 'chat-input', 'chat-mirror', 'chat-count', 'gif-btn', 'gif-panel', 'gif-search', 'gif-grid', 'gif-cols', 'gif-status', 'attach-btn', 'attach-tray', 'file-input', 'file-tpl', 'drop-overlay', 'drop-text',
   'mic-btn', 'deafen-btn', 'cam-btn', 'flip-btn', 'route-btn', 'screen-btn', 'screen-switch-btn', 'leave-btn', 'toast', 'rain', 'rain-input', 'weather-name', 'rain-note', 'rain-calls-input',
   'theme-list', 'theme-extras-box', 'theme-extras-title', 'theme-extras', 'theme-try', 'theme-try-text', 'theme-try-btn',
@@ -180,7 +180,7 @@ for (const id of [
   'search-btn', 'search-panel', 'search-form', 'search-input', 'search-close', 'search-from', 'search-from-field', 'search-in', 'search-in-field', 'search-has',
   'search-mentions', 'search-mentions-field', 'search-when', 'search-date', 'search-count', 'search-sort', 'search-results', 'jump-present', 'jump-present-btn',
   'msg-unread', 'msg-pin', 'pins-btn', 'pins-panel', 'pins-close', 'pins-list', 'call-panel', 'call-panel-where', 'call-panel-name', 'mp-roles', 'mp-role-chips', 'mp-pet', 'mp-pet-face', 'mp-pet-text', 'pet-visit', 'pet-visit-title', 'pet-visit-room', 'pet-visit-name', 'pet-visit-since', 'pet-visit-note',
-  'mic-test', 'mic-test-btn', 'mic-meter', 'mic-meter-bar', 'mic-test-hint', 'me-card', 'speaker-test', 'speaker-hint', 'person-menu', 'pm-sound', 'pm-volume-field', 'pm-volume', 'pm-volume-value', 'pm-mute-them', 'pm-profile', 'pm-mention', 'pm-message', 'pm-call', 'pm-voice', 'pm-add', 'voice-invite', 'voice-invite-find', 'voice-invite-list', 'voice-invite-none', 'pm-roles', 'pm-timeout', 'pm-kick', 'pm-ban', 'pm-report', 'pm-block', 'pm-copy', 'pm-role-menu',
+  'mic-test', 'mic-test-btn', 'mic-meter', 'mic-meter-bar', 'mic-test-hint', 'me-card', 'speaker-test', 'speaker-hint', 'person-menu', 'pm-sound', 'pm-volume-field', 'pm-volume', 'pm-volume-value', 'pm-mute-them', 'pm-hide-cam', 'pm-profile', 'pm-mention', 'pm-message', 'pm-call', 'pm-voice', 'pm-add', 'voice-invite', 'voice-invite-find', 'voice-invite-list', 'voice-invite-none', 'pm-roles', 'pm-timeout', 'pm-kick', 'pm-ban', 'pm-report', 'pm-block', 'pm-copy', 'pm-role-menu',
 ]) {
   el[id.replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = $(id);
 }
@@ -951,9 +951,13 @@ const peerShowsBoth = () => Boolean(S.peer && S.peer.state && S.peer.state.both)
 // (Watch stream: an app that asks first gets your screen once it's watching. One from before, always.)
 const peerWatches = () => !(S.peer && S.peer.state && S.peer.state.watch) || Boolean(S.peer.state.watching);
 
+// (Hide camera: an app that's hidden yours gets none of it. One from before can't hide it.)
+const peerHidesCam = () => Boolean(S.peer && S.peer.state && S.peer.state.hidesCam);
+
 function wantedVideo() {
   const both = peerShowsBoth();
-  return { main: both ? S.local.cam : S.local.screen || S.local.cam, side: both && peerWatches() ? S.local.screen : null, both };
+  const cam = peerHidesCam() ? null : S.local.cam;
+  return { main: both ? cam : S.local.screen || cam, side: both && peerWatches() ? S.local.screen : null, both };
 }
 
 // Your screen's sound, the same: only while your friend's watching.
@@ -1984,6 +1988,8 @@ function myState() {
     both: true, share: S.shareStream.id, apart: Boolean(S.local.screen && S.conn && S.conn.routedBoth),
     // (This app asks before showing your friend's screen: Watch stream. And whether it's watching.)
     watch: true, watching: Boolean(S.watchingPeer),
+    // (Whether you've hidden your friend's camera (Hide camera): their app stops sending it, too.)
+    hidesCam: Boolean(S.hidingPeerCam),
   };
 }
 
@@ -1992,6 +1998,17 @@ function watchPeer(on) {
   if (Boolean(S.watchingPeer) === on) return;
   S.watchingPeer = on;
   S.callFocus = on ? 'peer:screen' : S.callFocus === 'peer:screen' ? null : S.callFocus; // (watching: it's big)
+  sendState();
+  renderPeer();
+}
+
+// Hide camera (or Show camera), in a call: your friend's camera, not shown here (their card
+// instead), and not sent here either (your state says so, and their app stops sending it). Just for
+// this call. (An app from before can't stop: it's still not shown.)
+function hidePeerCam(on) {
+  if (Boolean(S.hidingPeerCam) === on) return;
+  S.hidingPeerCam = on;
+  if (on && S.callFocus === 'peer:cam') S.callFocus = null;
   sendState();
   renderPeer();
 }
@@ -2397,6 +2414,7 @@ function handleServerMessage(msg) {
         const wasDeaf = Boolean(S.peer.state && S.peer.state.deaf);
         const wasMicBusy = Boolean(S.peer.state && S.peer.state.micBusy);
         const wasWatching = Boolean(S.peer.state && S.peer.state.watching);
+        const wasHides = Boolean(S.peer.state && S.peer.state.hidesCam);
         S.peer.state = msg.state;
         // (Their screen's gone: not watching it any more, for the next one to ask again.)
         if (!(msg.state && msg.state.screen) && S.watchingPeer) {
@@ -2409,6 +2427,8 @@ function handleServerMessage(msg) {
           routeVideo().then(routeScreenAudio).then(sendState, () => {});
           if (S.local.screen) playWatchSound(watching);
         }
+        // (They hid your camera, or showed it again: it stops going to them, or goes again.)
+        if (Boolean(msg.state && msg.state.hidesCam) !== wasHides) routeVideo().then(sendState, () => {});
         renderPeer();
         const onPhone = Boolean(msg.state && msg.state.phone);
         const who = S.peer.name || 'Your friend';
@@ -2770,10 +2790,12 @@ function peerVideos() {
     else cam = v.track;
   }
   // (Theirs asks first (Watch stream), and you aren't watching: their camera only, if it's on.)
-  if (p.state.screen && p.state.watch && !S.watchingPeer) return { cam: p.state.cam ? cam : null, screen: null };
-  if (p.state.screen && p.state.apart && screen) return { cam: p.state.cam ? cam : null, screen };
+  // (Their camera, if it's on, and you haven't hidden it: Hide camera.)
+  const camOn = Boolean(p.state.cam && !S.hidingPeerCam);
+  if (p.state.screen && p.state.watch && !S.watchingPeer) return { cam: camOn ? cam : null, screen: null };
+  if (p.state.screen && p.state.apart && screen) return { cam: camOn ? cam : null, screen };
   if (p.state.screen) return { cam: null, screen: cam };
-  return { cam: p.state.cam ? cam : null, screen: null };
+  return { cam: camOn ? cam : null, screen: null };
 }
 
 // Yours: your camera (while it goes out: not to an app from before, in your screen's place) and screen.
@@ -3350,13 +3372,15 @@ function renderPeer() {
     el.remoteVideo.hidden = true;
     el.videoLabel.hidden = true;
     el.fullscreenBtn.hidden = true;
-    el.popoutBtn.hidden = el.pinBtn.hidden = true;
+    el.popoutBtn.hidden = el.pinBtn.hidden = el.hideCamBtn.hidden = el.peerShowCam.hidden = true;
     renderCallGrid();
     updateTitle();
     return;
   }
 
-  const showVideo = !awayView && Boolean(p.state.cam || p.state.screen);
+  // (Their camera hidden (Hide camera): their card instead, with Show camera.)
+  const camHidden = Boolean(p.state.cam && S.hidingPeerCam);
+  const showVideo = !awayView && Boolean((p.state.cam && !S.hidingPeerCam) || p.state.screen);
   el.remoteVideo.hidden = !showVideo;
   if (showVideo && el.remoteVideo.paused && el.remoteVideo.srcObject) el.remoteVideo.play().catch(() => {});
   el.peerCard.hidden = showVideo;
@@ -3365,6 +3389,9 @@ function renderPeer() {
   el.fullscreenBtn.hidden = !showVideo && !el.stage.classList.contains('self-big');
   el.popoutBtn.hidden = !showVideo || !canPopOut();
   el.pinBtn.hidden = !showVideo || !canPin();
+  // (Hide camera over their camera, while it's what's big; Show camera on their card, hidden.)
+  el.hideCamBtn.hidden = !showVideo || !p.state.cam || Boolean(p.state.screen);
+  el.peerShowCam.hidden = !camHidden || awayView || showVideo;
   if (el.fullscreenBtn.hidden && stageFull()) setStageFull(false);
   el.videoLabel.hidden = !showVideo;
   el.videoName.textContent = p.state.screen ? `${p.name}'s screen` : p.name;
@@ -3589,7 +3616,7 @@ function renderCallGrid() {
   const watchedBy = Boolean(mine.screen && p.state.watch && p.state.watching);
   const tiles = [
     (theirs.screen || asks) && { key: 'peer:screen', track: theirs.screen, name: `${p.name}'s screen`, screen: true, offer: asks && !S.watchingPeer, tuning: asks && S.watchingPeer, unwatch: Boolean(theirs.screen && p.state.watch) },
-    { key: 'peer:cam', track: theirs.cam, person: friend, name: p.name, muted: !p.state.mic, deaf: p.state.deaf, away: (S.friends.get(p.id) || {}).presence === 'away' },
+    { key: 'peer:cam', track: theirs.cam, person: friend, name: p.name, muted: !p.state.mic, deaf: p.state.deaf, away: (S.friends.get(p.id) || {}).presence === 'away', hidden: Boolean(p.state.cam && S.hidingPeerCam), hides: true },
     { key: 'me:cam', track: mine.cam, person: profileOf(S.me.id) || S.me, name: 'You', muted: !me.mic, deaf: me.deaf, mirror: S.facing !== 'environment' && mirrorMe() },
     mine.screen && { key: 'me:screen', track: mine.screen, name: watchedBy ? `Your screen · ${p.name} is watching` : 'Your screen', screen: true },
   ].filter(Boolean);
@@ -3637,10 +3664,11 @@ function renderCallGrid() {
     }
     label.replaceChildren(t.name);
     watchOffer(tile, t.offer ? 'offer' : t.tuning ? 'tuning' : '', p.name);
+    camHiddenOffer(tile, Boolean(t.hidden));
     if (!t.screen && (t.muted || t.deaf)) label.insertAdjacentHTML('beforeend', `<svg class="icon" aria-label="${t.deaf ? 'Deafened' : 'Muted'}"><use href="#${t.deaf ? 'i-headphones-off' : 'i-mic-off'}"/></svg>`);
     if (!t.screen && t.away) label.insertAdjacentHTML('beforeend', '<span class="tile-away">Away</span>');
     // A video's own buttons: full screen, pop out, keep on top.
-    tileTools(tile, Boolean(t.track), Boolean(t.unwatch));
+    tileTools(tile, Boolean(t.track), Boolean(t.unwatch), Boolean(t.hides));
   }
   for (const [key, tile] of S.callTiles) {
     if (!keep.has(key)) {
@@ -3680,7 +3708,8 @@ function renderCallGrid() {
 
 // A video's own buttons, on its tile: full screen, pop out, keep on top, and (someone's screen
 // you're watching) Stop watching.
-const TILE_TOOLS = '<button type="button" class="tile-unwatch" title="Stop watching" aria-label="Stop watching"><svg class="icon"><use href="#i-screen-off"/></svg></button>'
+const TILE_TOOLS = '<button type="button" class="tile-hide" title="Hide their camera (just for you)" aria-label="Hide their camera"><svg class="icon"><use href="#i-cam-off"/></svg></button>'
+  + '<button type="button" class="tile-unwatch" title="Stop watching" aria-label="Stop watching"><svg class="icon"><use href="#i-screen-off"/></svg></button>'
   + '<button type="button" class="tile-full" title="Full screen" aria-label="Full screen"><svg class="icon"><use href="#i-expand"/></svg></button>'
   + '<button type="button" class="tile-pop" title="Pop out into its own window" aria-label="Pop out into its own window"><svg class="icon"><use href="#i-popout"/></svg></button>'
   + '<button type="button" class="tile-pin" title="Keep on top of other windows" aria-label="Keep on top of other windows"><svg class="icon"><use href="#i-pin"/></svg></button>';
@@ -3712,15 +3741,17 @@ function renderTileWatchers(tile, ids) {
   box.setAttribute('aria-label', `${names.length} watching: ${names.join(', ')}`);
 }
 
-function tileTools(tile, video, unwatch) {
+// (`hide`: someone else's camera, for Hide camera.)
+function tileTools(tile, video, unwatch, hide = false) {
   let tools = tile.querySelector('.tile-tools');
-  if (video && (unwatch || canPopOut() || canPin() || canFullscreen())) {
+  if (video && (unwatch || hide || canPopOut() || canPin() || canFullscreen())) {
     if (!tools) {
       tools = document.createElement('span');
       tools.className = 'tile-tools';
       tools.innerHTML = TILE_TOOLS;
       tile.append(tools);
     }
+    tools.querySelector('.tile-hide').hidden = !hide;
     tools.querySelector('.tile-unwatch').hidden = !unwatch;
     tools.querySelector('.tile-full').hidden = !canFullscreen();
     tools.querySelector('.tile-pop').hidden = !canPopOut();
@@ -3743,6 +3774,20 @@ function watchOffer(tile, state, name) {
   }
   box.querySelector('p').textContent = state === 'offer' ? `${name} is sharing their screen` : 'Tuning in…';
   box.querySelector('.tile-watch').hidden = state !== 'offer';
+}
+
+// Someone's camera you've hidden (Hide camera): Show camera, on their tile, to have it back.
+function camHiddenOffer(tile, hidden) {
+  let b = tile.querySelector('.tile-showcam');
+  if (!hidden) return void (b && b.remove());
+  if (!b) {
+    b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'tile-showcam';
+    b.textContent = 'Show camera';
+    b.title = 'You hid their camera: show it again';
+    tile.append(b);
+  }
 }
 
 function focusCallTile(key) {
@@ -15459,6 +15504,35 @@ function watchVoice(id, on) {
   sendVoiceState(v);
   renderVoice();
 }
+// Hide camera (or Show camera), in a voice channel: someone's camera, not shown here (their
+// picture instead, with Show camera) and not fetched. Just while you're in the channel.
+const voiceCamHidden = (id) => Boolean(S.voice && S.voice.hiddenCams && S.voice.hiddenCams.has(id));
+const voiceCamOn = (id) => Boolean(S.voice && (S.voiceStates.get(S.voice.channelId) || []).some((m) => m.id === id && m.video));
+function hideVoiceCam(id, on) {
+  const v = S.voice;
+  if (!v || !id || id === S.clientId) return;
+  v.hiddenCams ||= new Set();
+  if (v.hiddenCams.has(id) === on) return;
+  if (on) v.hiddenCams.add(id);
+  else v.hiddenCams.delete(id);
+  if (on && v.focus === `${id}:cam`) v.focus = null;
+  applyVoiceHidden(v);
+  renderVoice();
+  renderPersonSound();
+}
+// (Cloudflare's: not pulled. LiveKit's: not subscribed to.)
+function applyVoiceHidden(v) {
+  const room = v && v.room;
+  if (!room) return;
+  const hidden = v.hiddenCams || new Set();
+  if (room.setHiddenCams) return room.setHiddenCams(hidden);
+  for (const p of room.remoteParticipants.values()) {
+    const pub = p.getTrackPublication(VK.Track.Source.Camera);
+    const want = !hidden.has(p.identity);
+    if (pub && pub.setSubscribed && pub.isSubscribed !== want) pub.setSubscribed(want);
+  }
+}
+
 // (What's fetched follows: LiveKit's screens subscribed to or not; Cloudflare's pulled or not.)
 function applyVoiceWatch(v) {
   const room = v && v.room;
@@ -16429,7 +16503,9 @@ function renderVoiceView() {
     }
     const person = profileOf(p.identity) || { id: p.identity, displayName: p.name || 'Someone', username: '' };
     const pub = p.getTrackPublication(source === 'screen' ? VK.Track.Source.ScreenShare : VK.Track.Source.Camera);
-    const track = pub && !pub.isMuted ? pub.track : null;
+    // (Their camera hidden (Hide camera): not shown, nor fetched; their picture, with Show camera.)
+    const camHidden = source === 'camera' && p.identity !== S.clientId && Boolean(v.hiddenCams && v.hiddenCams.has(p.identity));
+    const track = !camHidden && pub && !pub.isMuted ? pub.track : null;
     tile.classList.toggle('mirror', Boolean(track) && source === 'camera' && p.identity === S.clientId && S.facing !== 'environment' && mirrorMe());
     let video = tile.querySelector('video');
     if (track) {
@@ -16479,7 +16555,8 @@ function renderVoiceView() {
     renderTileWatchers(tile, source === 'screen' ? [...states.values()].filter((m) => m.id !== p.identity && (m.watching || []).includes(p.identity)).map((m) => m.id) : []);
     tile.dataset.key = key;
     watchOffer(tile, others && !track ? (v.watching.has(p.identity) ? 'tuning' : 'offer') : '', person.displayName);
-    tileTools(tile, Boolean(track), others && v.watching.has(p.identity));
+    tileTools(tile, Boolean(track), others && v.watching.has(p.identity), source === 'camera' && p.identity !== S.clientId);
+    camHiddenOffer(tile, camHidden && Boolean(pub || (st && st.video)));
     renderTileSound(tile, p, source);
     if (micSays === 'muted') label.insertAdjacentHTML('beforeend', '<svg class="icon" aria-label="Muted"><use href="#i-mic-off"/></svg>');
     else if (micSays === 'nomic') label.insertAdjacentHTML('beforeend', '<span class="tile-nomic" title="They\'re here, but sending no sound: their mic may be blocked, unplugged or not picked">No mic</span>');
@@ -16738,6 +16815,10 @@ function renderPersonSound() {
     const s = fill(t, el.pmVolume, el.pmVolumeValue, el.pmVolumeField);
     el.pmMuteThem.setAttribute('aria-checked', String(s.m));
   }
+  // (Their camera, in the voice channel: Hide camera, while it's on, or hidden.)
+  const camHidden = here && voiceCamHidden(t);
+  el.pmHideCam.hidden = !(here && (camHidden || voiceCamOn(t)));
+  el.pmHideCam.setAttribute('aria-checked', String(camHidden));
   const id = miniProfileId;
   const shown = Boolean(id) && inMyVoice(id);
   el.mpSound.hidden = !shown;
@@ -23148,6 +23229,7 @@ function teardown({ sendLeave, keepActive = false }) {
   S.micBusy = false;
   S.deafened = false;
   S.watchingPeer = false;
+  S.hidingPeerCam = false; // (Hide camera: just for that call)
   finishCamPreview(false);
   setStageFull(false);
   S.mediaDropped = false;
@@ -23396,6 +23478,7 @@ async function init() {
   // (the menu stays open, so you see it, and can set their volume too). The same on their profile.
   el.pmVolume.addEventListener('input', () => { if (personMenu) setPersonSound(personMenu.id, { v: Number(el.pmVolume.value) / 100, m: false }); });
   el.pmMuteThem.addEventListener('click', () => { if (personMenu) setPersonSound(personMenu.id, { m: !personSound(personMenu.id).m }); });
+  el.pmHideCam.addEventListener('click', () => { if (personMenu) hideVoiceCam(personMenu.id, !voiceCamHidden(personMenu.id)); });
   el.mpVolume.addEventListener('input', () => { if (miniProfileId) setPersonSound(miniProfileId, { v: Number(el.mpVolume.value) / 100, m: false }); });
   el.mpMuteThem.addEventListener('click', () => { if (miniProfileId) setPersonSound(miniProfileId, { m: !personSound(miniProfileId).m }); });
   // Roles: beside it, on hover (or a click, or the right arrow key); the other choices hide them again.
@@ -24063,6 +24146,11 @@ async function init() {
   el.flipBtn.addEventListener('click', flipCam);
   el.popoutBtn.addEventListener('click', () => popOut('call', callVideoTitle, callVideoTracks));
   el.pinBtn.addEventListener('click', () => pinVideo(el.remoteVideo));
+  el.hideCamBtn.addEventListener('click', () => hidePeerCam(true));
+  el.peerShowCam.addEventListener('click', (e) => {
+    e.stopPropagation(); // (not a click on their card)
+    hidePeerCam(false);
+  });
   el.callResize.addEventListener('pointerdown', onCallResizeDown);
   el.callResize.addEventListener('dblclick', resetCallSize);
   el.callResize.addEventListener('keydown', onCallResizeKey);
@@ -24073,6 +24161,11 @@ async function init() {
     const tile = e.target.closest('.voice-tile');
     const key = tile && tile.dataset.key;
     if (!key) return;
+    if (e.target.closest('.tile-showcam')) return hideVoiceCam(tile.dataset.who, false);
+    if (e.target.closest('.tile-hide')) {
+      if (document.fullscreenElement === tile) document.exitFullscreen().catch(() => {});
+      return hideVoiceCam(tile.dataset.who, true);
+    }
     if (e.target.closest('.tile-watch')) return watchVoice(tile.dataset.who, true);
     if (e.target.closest('.tile-unwatch')) {
       if (document.fullscreenElement === tile) document.exitFullscreen().catch(() => {});
@@ -24152,6 +24245,11 @@ async function init() {
     const tile = e.target.closest('.voice-tile');
     const key = tile && tile.dataset.key;
     if (!key) return;
+    if (e.target.closest('.tile-showcam')) return hidePeerCam(false);
+    if (e.target.closest('.tile-hide')) {
+      if (document.fullscreenElement === tile) document.exitFullscreen().catch(() => {});
+      return hidePeerCam(true);
+    }
     if (e.target.closest('.tile-watch')) return watchPeer(true);
     if (e.target.closest('.tile-unwatch')) {
       if (document.fullscreenElement === tile) document.exitFullscreen().catch(() => {});

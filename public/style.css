@@ -2050,7 +2050,7 @@ button.person:hover, .person:focus-within { background: var(--dusk); }
 }
 .stage.grid .call-grid.focused { display: flex; }
 .stage.grid > .remote-video, .stage.grid > .self-view, .stage.grid > .video-label, .stage.grid > .peer-card,
-.stage.grid > #popout-btn, .stage.grid > #pin-btn { display: none !important; }
+.stage.grid > #popout-btn, .stage.grid > #pin-btn, .stage.grid > #hide-cam-btn { display: none !important; }
 .stage.grid > #fullscreen-btn { top: auto; bottom: 12px; }
 .call-grid .voice-strip > .voice-tile { width: 150px; }
 .voice-tile.mirror video { transform: scaleX(-1); } /* (your own camera, in a call or a voice channel: mirrorMe) */
@@ -4451,3 +4451,15 @@ button.perk-tag:hover { filter: brightness(1.08); }
   font-size: 13px; line-height: 1.4;
 }
 .tts-problem[hidden] { display: none; }
+
+/* Hide camera (app.js hidePeerCam, hideVoiceCam): its button over their camera, at the stage's top
+   left (the rest are at its top right), and on a camera's tile; hidden, Show camera on their card
+   or their tile. */
+.stage-btn.left { right: auto; left: 12px; }
+.peer-show-cam { margin-top: 10px; }
+.tile-showcam {
+  position: absolute; top: 8px; right: 8px; z-index: 2;
+  padding: 5px 11px; border: 0; border-radius: 999px; background: rgba(8, 11, 18, 0.72); color: #eceaf3;
+  font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.tile-showcam:hover { background: rgba(32, 41, 58, 0.95); }

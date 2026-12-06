@@ -209,6 +209,7 @@
       this.members = [];
       this.wantVideo = false;
       this.watching = new Set(); // (whose screens are being watched: only theirs are fetched)
+      this.hiddenCams = new Set(); // (whose cameras are hidden (Hide camera): theirs isn't fetched)
       this.closed = false;
       this.reconnecting = false;
       this.camConstraints = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 24, max: 30 } };
@@ -780,7 +781,8 @@
           continue;
         }
         const watched = this.watching.has(m.id);
-        for (const kind of ['mic', ...(watched ? ['screenAudio'] : []), ...(video ? ['cam', ...(watched ? ['screen'] : [])] : [])]) {
+        const cam = !this.hiddenCams.has(m.id);
+        for (const kind of ['mic', ...(watched ? ['screenAudio'] : []), ...(video ? [...(cam ? ['cam'] : []), ...(watched ? ['screen'] : [])] : [])]) {
           if (m.pub && m.pub[kind]) want.set(`${m.id}:${kind}`, m.pub[kind]);
         }
       }
@@ -910,6 +912,12 @@
     // Whose screens are being watched (Watch stream): theirs, and its sound, are fetched; the rest's not.
     setWatching(ids) {
       this.watching = new Set(ids);
+      this.sync(this.members);
+    }
+
+    // Whose cameras are hidden (Hide camera): theirs isn't fetched; the rest's is, while video's wanted.
+    setHiddenCams(ids) {
+      this.hiddenCams = new Set(ids);
       this.sync(this.members);
     }
 
