@@ -3757,7 +3757,9 @@ const callTileVideo = (key) => {
 const callTileTitle = (key) => {
   const t = S.callTiles.get(key);
   const n = t && t.querySelector('.voice-tile-name');
-  return n ? n.textContent : 'Your call';
+  if (n) return n.textContent;
+  const name = S.peer ? S.peer.name : '';
+  return { 'peer:cam': name, 'peer:screen': name && `${name}'s screen`, 'me:cam': 'You', 'me:screen': 'Your screen' }[key] || 'Your call';
 };
 
 // Side by side, the tiles as big as the call's room lets them be: how many across, for this many.
@@ -16059,9 +16061,27 @@ async function pinVideo(video) {
   }
 }
 
-// The call's video (your friend's camera or screen): what's popped out follows it.
+// The call's video (your friend's camera or screen): what's popped out follows it. Taken from the
+// call itself, not a video showing it in the app: elsewhere in Rainlit the call's little window
+// shows it and the call's own let go of it (placeCallVideos), and in tiles the call's big one has
+// none; a popped-out one kept on top went blank. (Not while your friend's away with the call's
+// connection down: as the call shows it, nothing.)
 const callVideoTitle = () => (S.peer ? (S.peer.state && S.peer.state.screen ? `${S.peer.name}'s screen` : S.peer.name) : 'Your call');
-const callVideoTracks = () => (el.remoteVideo.srcObject && !el.remoteVideo.hidden ? el.remoteVideo.srcObject.getVideoTracks() : []);
+const callVideoTracks = () => {
+  const p = S.peer;
+  if (!p || !p.state || (p.away && !(S.conn && S.conn.pc.connectionState === 'connected'))) return [];
+  const { cam, screen } = peerVideos();
+  const track = screen || cam;
+  return track ? [track] : [];
+};
+// (A call's tile's video, by its key, from the call itself too: peer:cam, peer:screen, me:cam,
+// me:screen. Its name, from its tile, or (the tile not there) from its key.)
+const callKeyTracks = (key) => {
+  const [who, kind] = key.split(':');
+  const v = who === 'peer' ? (S.peer ? peerVideos() : { cam: null, screen: null }) : myVideos();
+  const track = kind === 'screen' ? v.screen : v.cam;
+  return track ? [track] : [];
+};
 
 // ----- Invite to voice -----
 // Asking someone into the voice channel you're in: someone in its space (or group) who can join it,
@@ -24151,10 +24171,7 @@ async function init() {
       if (v) pinVideo(v);
       return;
     }
-    popOut(`call-${key}`, () => callTileTitle(key), () => {
-      const v = callTileVideo(key);
-      return v && v.srcObject ? v.srcObject.getVideoTracks() : [];
-    });
+    popOut(`call-${key}`, () => callTileTitle(key), () => callKeyTracks(key));
   });
   el.callGrid.addEventListener('keydown', (e) => {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('voice-tile')) {
