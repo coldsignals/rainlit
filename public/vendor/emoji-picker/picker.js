@@ -16,11 +16,15 @@ const allGroups = [
 
 const groups = allGroups.slice(1);
 
-const MIN_SEARCH_TEXT_LENGTH = 2;
+// Rainlit: from the first letter typed (the library waits for two).
+const MIN_SEARCH_TEXT_LENGTH = 1;
 const NUM_SKIN_TONES = 6;
 
 /* istanbul ignore next */
-const rIC = typeof requestIdleCallback === 'function' ? requestIdleCallback : setTimeout;
+// Rainlit: never left waiting for an idle moment that doesn't come. On a busy page (a slower machine,
+// Rainlit's background moving), there may be none, and what's typed in the search was never searched
+// for (2026-12-07). Within 120 ms, idle or not.
+const rIC = typeof requestIdleCallback === 'function' ? (fn) => requestIdleCallback(fn, { timeout: 120 }) : setTimeout;
 
 // check for ZWJ (zero width joiner) character
 function hasZwj (emoji) {

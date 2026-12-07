@@ -409,7 +409,9 @@ async function getEmojiByGroup (db, group) {
 }
 
 async function getEmojiBySearchQuery (db, query) {
-  const tokens = normalizeTokens(extractTokens(query));
+  // Rainlit: a one-letter word searched for too, as the first part of a longer one (what's stored is
+  // as the library has it).
+  const tokens = extractTokens(query).filter(Boolean).map(_ => _.toLowerCase());
 
   if (!tokens.length) {
     return []

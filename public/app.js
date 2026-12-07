@@ -4943,6 +4943,9 @@ async function openEmojiPicker(li, onPick = null) {
     search.dispatchEvent(new Event('input', { bubbles: true }));
   }
   el.emojiDialog.showModal();
+  // (Ready to type into, as Chrome has it by itself: Firefox doesn't look inside the picker for what
+  // to put the cursor in. Not on a phone, where it'd bring its keyboard up over the picker.)
+  if (search && !isPhone() && root.activeElement !== search) search.focus({ preventScroll: true });
 }
 
 // What you can do with a message: edit and delete your own, copy text and GIF links.
