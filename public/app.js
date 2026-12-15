@@ -102,6 +102,21 @@ function lookingAway() {
   return document.hidden || !document.hasFocus();
 }
 
+// Whether a mic can be opened now. An Android phone won't give Rainlit one in the background (one
+// asked for waits till it's in front again), and in a call the Android app keeps its page "on
+// screen" (RainlitWebView), so the page isn't told it's hidden: the app says (S.androidPaused).
+const micOpensNow = () => !document.hidden && !S.androidPaused;
+// `fn`, once Rainlit's in front again (at once, if it is): see cameInFront.
+const inFrontWaits = [];
+function whenInFront(fn) {
+  if (micOpensNow()) return fn();
+  inFrontWaits.push(fn);
+}
+function cameInFront() {
+  if (!micOpensNow()) return;
+  for (const fn of inFrontWaits.splice(0)) fn();
+}
+
 // With push set up, an Android phone in the background gets calls and messages as push
 // notes: tell the server when that's the case.
 function sendBackground() {
@@ -730,26 +745,18 @@ async function cleanMic(raw, deviceId, android) {
         if (raw) {
           raw.rainlitNoise = '';
           setMicTrack(raw).catch(() => {});
-        } else if (done) {
-          track.stop();
         }
-        if (done && raw) {
-          // (The browser's own from now on: a browser won't give it to a mic that's open as it is, so
-          // that's closed first, once Rainlit's in front, where it opens again at once.)
-          const again = () => {
-            if (S.local.mic !== raw) return;
-            raw.stop();
-            restartMic();
-          };
-          if (!document.hidden) return again();
-          const shown = () => {
-            if (document.hidden) return;
-            document.removeEventListener('visibilitychange', shown);
-            again();
-          };
-          return document.addEventListener('visibilitychange', shown);
-        }
-        restartMic();
+        if (!done) return restartMic();
+        // (The browser's own from now on: a browser won't give it to a mic that's open as it is, so
+        // that's closed first, then opened again at once. Only once a mic can be opened, though: on a
+        // phone with Rainlit in the background, closing it first left the call with no mic at all till
+        // Rainlit was back in front (2026-12-15). Meanwhile, what's going out goes on.)
+        const was = raw || track;
+        whenInFront(() => {
+          if (S.local.mic !== was) return; // (opened again meanwhile, or the call's over)
+          was.stop();
+          restartMic();
+        });
       });
     });
     return track;
@@ -25128,6 +25135,7 @@ async function init() {
       // (During a call the page stays "on screen" as far as the browser's concerned, so it
       // won't say so itself: see RainlitWebView.)
       if (S.androidPaused) return setPttHeld(false);
+      cameInFront(); // (what waited for Rainlit in front: a mic to open again, say)
       replayVideos(); // (a call's video, stopped while the screen was off)
       syncAndroidPush();
       // Back with a conversation open: you've seen what came in.
@@ -25148,6 +25156,7 @@ async function init() {
   document.addEventListener('visibilitychange', () => {
     trace(document.hidden ? 'page-hidden' : 'page-visible');
     if (document.visibilityState !== 'visible') return setPttHeld(false);
+    cameInFront();
     replayVideos();
     dropsInStep();
     if (!S.me) checkForUpdateSignedOut();
