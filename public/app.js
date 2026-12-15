@@ -11239,8 +11239,9 @@ function onMicChange() {
   voiceDevicesChanged();
 }
 
-function onMicFxChange() {
+async function onMicFxChange() {
   stopMicTest();
+  const echoWas = S.micFx.echoCancellation;
   S.micFx = {
     noiseSuppression: false,
     echoCancellation: el.echoInput.checked,
@@ -11249,9 +11250,26 @@ function onMicFxChange() {
   syncMicFx();
   store.set('echoCancellation', S.micFx.echoCancellation ? 'on' : 'off');
   store.set('autoGainControl', S.micFx.autoGainControl ? 'on' : 'off');
+  if (S.micFx.echoCancellation !== echoWas) await tellAppCallSound();
   restartMic();
   voiceDevicesChanged();
   renderVolumeCap();
+}
+
+// (The Android app, in a call (or a voice channel), told echo cancelling's been turned on or off:
+// as when a call starts, its sound plays as a call with it on, like music with it off. Told before
+// the mic's opened again (2026-12-14: turned off mid-call with headphones on, the call went to the
+// phone's speaker: the app still had it playing as a call, and when the mic was opened again without
+// echo cancelling, Android let go of the headset for the call; the app, finding no headset there,
+// went back to the speaker. Like music, it plays wherever music does: the headphones.)
+async function tellAppCallSound() {
+  if (!ANDROID || !(S.inCall || S.voice)) return;
+  const c = S.voice && S.channels.get(S.voice.channelId);
+  const name = S.inCall ? friendName(S.callWith) : c ? `#${c.name}` : '';
+  try {
+    const routes = await ANDROID.callStarted({ name, echo: S.micFx.echoCancellation, duck: store.get('duck', 'on') !== 'off' });
+    if (S.inCall) renderRoute(routes);
+  } catch {}
 }
 
 async function onCamChange() {
