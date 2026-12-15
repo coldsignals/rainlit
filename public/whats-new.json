@@ -1,6 +1,18 @@
 {
   "entries": [
     {
+      "id": "2026-12-15",
+      "date": "2026-12-15",
+      "title": "Favorite GIFs",
+      "items": [
+        {
+          "title": "Keep the GIFs you love",
+          "text": "Star a GIF to keep it, right in the GIF picker or on any GIF in a conversation (on a phone, hold the GIF and pick Add to favorite GIFs). Find them all in the picker's new Favorites tab, on every device.",
+          "media": "/whats-new/2026-12-15-gif-favorites.webp"
+        }
+      ]
+    },
+    {
       "id": "2026-11-26",
       "date": "2026-11-26",
       "title": "Browse like it's 1999",
