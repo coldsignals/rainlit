@@ -2361,6 +2361,9 @@
 
   <dialog id="lightbox" class="lightbox" aria-label="Picture">
     <img id="lightbox-img" alt="" />
+    <!-- (Pictures sent together: the one before and after, as the arrow keys do.) -->
+    <button id="lightbox-prev" class="lightbox-step prev" type="button" aria-label="The picture before" title="The picture before" hidden><svg class="icon"><use href="#i-chevron-left"/></svg></button>
+    <button id="lightbox-next" class="lightbox-step next" type="button" aria-label="The picture after" title="The picture after" hidden><svg class="icon"><use href="#i-chevron-right"/></svg></button>
     <div class="lightbox-bar">
       <span id="lightbox-name" class="lightbox-name"></span>
       <a id="lightbox-save" class="icon-btn file-save" aria-label="Save" title="Save"><svg class="icon"><use href="#i-download"/></svg></a>

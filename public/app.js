@@ -160,7 +160,7 @@ for (const id of [
   'settings', 'settings-nav', 'ui-scale', 'mic-select', 'mic-hint', 'cam-select', 'speaker-field', 'speaker-select', 'share-quality', 'volume-input', 'volume-value', 'volume-hint', 'duck-field', 'duck-input', 'duck-status', 'noise-select', 'noise-hint', 'noise-strength-field', 'noise-strength', 'noise-strength-value', 'echo-input', 'gain-input', 'ptt-input', 'ptt-details', 'ptt-key-btn', 'ptt-hint', 'sounds-input', 'previews-input', 'msg-previews', 'tts-select', 'tts-volume', 'tts-volume-value', 'tts-test-btn', 'tts-problem', 'tts-problem-text', 'tts-settings-btn', 'tts-away-field', 'tts-away-input', 'clicks-input', 'hp-autoplay-input', 'embeds-input', 'compact-input', 'stats-input', 'relay-field', 'relay-input', 'trace-input', 'stream-stats', 'stream-audio', 'stream-mute', 'stream-volume', 'stream-volume-value', 'app-note', 'push-note', 'get-apps', 'server-name', 'server-switch', 'server-switch-btn', 'server-note', 'server-host', 'server-change-btn', 'server-dialog', 'server-form', 'server-input', 'server-error', 'server-connect-btn', 'server-default-btn', 'rail', 'rail-home', 'rail-spaces', 'rail-add', 'rail-tip', 'events-btn', 'events-now', 'events-count', 'events', 'events-title', 'events-new', 'events-free', 'events-list', 'events-none', 'events-tab-coming', 'events-tab-past', 'event-repeats', 'event-scope', 'event-scope-q', 'event-scope-one', 'event-scope-all', 'event-edit', 'event-edit-form', 'event-edit-title', 'event-name', 'event-day', 'event-start', 'event-end', 'event-free', 'free-week-prev', 'free-week-label', 'free-week-next', 'free-week', 'free-week-note', 'event-where', 'event-place-field', 'event-place', 'event-about', 'event-error', 'event-delete', 'event-save', 'free-times', 'free-times-form', 'free-edit', 'free-tz', 'free-clear', 'free-save', 'free-times-btn', 'event-bar', 'event-bar-title', 'event-bar-sub', 'event-bar-join', 'event-bar-x', 'space-head', 'space-title', 'home-side', 'space-side', 'add-channel-btn', 'channel-list', 'voice-section', 'add-voice-btn', 'voice-list', 'voice-alone', 'voice-alone-text', 'voice-stay', 'voice-panel', 'voice-panel-status', 'voice-panel-name', 'voice-panel-where', 'voice-hear', 'voice-view', 'voice-back', 'voice-title', 'voice-sub', 'voice-video-only', 'voice-grid', 'voice-stats', 'voice-audio', 'space-menu', 'sm-invite', 'sm-members', 'sm-settings', 'sm-notify', 'sm-leave', 'mention-pick', 'space-new', 'space-create-form', 'space-create-name', 'space-join-form', 'space-join-code', 'space-import-form', 'space-import-link', 'space-import-preview', 'space-import-btn', 'space-new-error', 'space-invite', 'space-invite-name', 'space-invite-link', 'space-invite-copy', 'space-members', 'space-member-list', 'space-settings', 'space-tabs', 'space-general', 'space-roles', 'space-channels', 'space-moderation', 'mod-dialog', 'mod-form', 'mod-title', 'mod-text', 'mod-length-field', 'mod-length', 'mod-purge-field', 'mod-purge', 'mod-reason', 'mod-error', 'mod-confirm', 'space-rename-form', 'space-rename-input', 'space-pic', 'space-pic-btn', 'space-pic-remove', 'space-pic-input', 'space-channel-admin', 'space-danger', 'space-delete-btn', 'space-settings-error', 'flag-list', 'evidence-list', 'announce-form', 'announce-title', 'announce-body', 'announce-link', 'announce-change', 'announce-date', 'announce-soon', 'announce-error', 'announce-list',
   'announce-dialog', 'announce-from', 'announce-heading', 'announce-starts', 'announce-text', 'announce-read', 'announce-count', 'whats-new', 'whats-new-body', 'whats-new-more', 'whats-new-btn', 'age-gate', 'age-gate-title', 'age-gate-text', 'age-gate-yes', 'age-gate-no', 'age-gate-hint', 'age-dialog', 'age-dialog-title', 'age-dialog-text', 'space-join', 'space-join-icon', 'space-join-name', 'space-join-count', 'space-join-btn', 'space-join-error', 'call-sounds-input', 'conn-info', 'remote-audio',
   'summary', 'summary-title', 'summary-duration', 'summary-duration-label', 'summary-detail', 'summary-log',
-  'lightbox', 'lightbox-img', 'lightbox-name', 'lightbox-save', 'lightbox-close',
+  'lightbox', 'lightbox-img', 'lightbox-name', 'lightbox-save', 'lightbox-close', 'lightbox-prev', 'lightbox-next',
   'glow', 'glow-because', 'glow-get', 'glow-price',
   'feedback', 'feedback-form', 'feedback-shot-btn', 'feedback-shot-input', 'feedback-shot-preview', 'feedback-shot-img', 'feedback-shot-remove', 'feedback-btn', 'feedback-note', 'feedback-what', 'feedback-text', 'feedback-diag-field', 'feedback-diag',
   'feedback-diag-what', 'feedback-diag-text', 'feedback-error', 'feedback-sent', 'feedback-send', 'feedback-mine-wrap', 'feedback-mine', 'feedback-admin-list',
@@ -5593,9 +5593,16 @@ function dropTransfer(t) {
 }
 
 function showRemoved(li, text) {
+  // (A picture in an album: out of its grid, its note just after the album, which closes up.)
+  const box = li.parentElement && li.parentElement.classList.contains('album-grid') ? li.closest('li.album') : null;
+  delete li.dataset.album;
   li.className = 'sys removed';
   li.replaceChildren(text);
   delete li.dataset.from; // can't be removed twice
+  if (box) {
+    box.after(li);
+    if (box.parentElement) albumsSoon(box.parentElement);
+  }
   // The next message was grouped under this one; it needs its own name and time now.
   if (li.nextElementSibling) li.nextElementSibling.classList.remove('cont');
 }
@@ -6667,6 +6674,7 @@ function appendItem(dm, li, at) {
   li.dataset.at = String(at);
   if (continues(dm.log.lastElementChild, li)) li.classList.add('cont');
   dm.log.append(li);
+  if (li.dataset.album) albumsSoon(dm.log);
 }
 
 // Adds a message, or updates it if it's already there (like one you just sent,
@@ -6679,6 +6687,7 @@ function appendMessage(dm, m) {
     li.dataset.at = old.dataset.at;
     li.classList.toggle('cont', old.classList.contains('cont'));
     old.replaceWith(li);
+    if (li.dataset.album || old.closest('li.album') || dm.log.querySelector(':scope > li.album')) albumsSoon(dm.log);
     return null;
   }
   appendItem(dm, li, m.at);
@@ -6786,6 +6795,8 @@ function renderMessage(m) {
   li.dataset.from = mine ? 'me' : m.author ? 'friend' : 'system';
   li.dataset.kind = m.kind;
   li.dataset.saved = m.seq ? '1' : '';
+  // (A picture sent with others: albumize puts them side by side.)
+  if (m.kind === 'file' && m.file && m.file.album && previewKind(m.file.type) === 'image') li.dataset.album = m.file.album;
   if (m.kind === 'gif' && m.meta && m.meta.url) li.dataset.copy = m.meta.url;
   if (m.reactions && m.reactions.length) renderReactions(li, m.reactions);
   if (m.kind === 'text' && m.editedAt) showEdited(li, m.text, m.editedAt);
@@ -6811,7 +6822,7 @@ function renderMessage(m) {
 // Someone you've blocked, in a space you share: their messages fold away, and open with a tap.
 function markBlocked(li) {
   // (Notes like "Alice removed Cleo's message" stay as they are.)
-  const blocked = Boolean(li.dataset.channel && li.dataset.author && !li.classList.contains('sys') && S.blocked && S.blocked.has(li.dataset.author));
+  const blocked = Boolean(li.dataset.channel && li.dataset.author && !li.classList.contains('sys') && !li.classList.contains('album') && S.blocked && S.blocked.has(li.dataset.author));
   li.classList.toggle('blocked-msg', blocked);
   let note = li.querySelector(':scope > .blocked-note');
   if (blocked && !note) {
@@ -6845,6 +6856,7 @@ function continues(prev, li) {
 }
 
 function regroup(log) {
+  albumize(log); // (pictures sent together, side by side, first)
   let prev = null;
   for (const li of log.children) {
     li.classList.toggle('cont', continues(prev, li));
@@ -6852,10 +6864,122 @@ function regroup(log) {
   }
 }
 
+// ----- Pictures sent together, side by side -----
+// Pictures picked and sent together carry an album (sendFiles). A run of them in a conversation, one
+// after another from the same person, shows as one: a grid under one name and time, as Discord has
+// them, rather than each at full size to scroll past. Each is its own message still, in the grid:
+// its own reactions (in its corner), its own menu (on hover, or held), its own delete. The first's
+// answer to something (a reply) shows above the grid. One left on its own (the rest deleted) is
+// itself again. (The grid's in a list item of its own, the album's; its pictures' items are in it.)
+function albumOf(n) {
+  if (!n || !n.dataset || !n.dataset.album || n.classList.contains('blocked-msg')) return null;
+  return { id: n.dataset.album, author: n.dataset.author || '' };
+}
+
+function albumGrid(box) {
+  return box.querySelector(':scope > .album-grid');
+}
+
+function wrapAlbum(first) {
+  const box = document.createElement('li');
+  box.className = 'album';
+  for (const k of ['album', 'author', 'from', 'at', 'channel']) if (first.dataset[k]) box.dataset[k] = first.dataset[k];
+  // (Its name and time, as the first one's: coloured as it is, in a space.)
+  const head = first.querySelector(':scope > .msg-name');
+  box.append(head ? head.cloneNode(true) : messageHead(first.dataset.from === 'me' ? 'You' : friendName(first.dataset.author), Number(first.dataset.at)));
+  if (first.dataset.author) addFace(box, first.dataset.author);
+  const grid = document.createElement('ul');
+  grid.className = 'album-grid';
+  box.append(grid);
+  first.replaceWith(box);
+  grid.append(first);
+  return box;
+}
+
+// (Its count, for the grid's shape; its time and answer, the first one's.)
+function fitAlbum(box) {
+  const grid = albumGrid(box);
+  const first = grid.firstElementChild;
+  grid.dataset.n = String(grid.children.length);
+  if (!first) return;
+  box.dataset.at = first.dataset.at;
+  const up = box.querySelector(':scope > .reply-quote');
+  const own = first.querySelector(':scope > .reply-quote');
+  if (own) {
+    if (up) up.remove();
+    own.dataset.of = first.dataset.id || '';
+    box.insertBefore(own, grid);
+  } else if (up && up.dataset.of !== first.dataset.id) {
+    up.remove();
+  }
+  if (first.dataset.replyTo && box.querySelector(':scope > .reply-quote')) box.dataset.replyTo = first.dataset.replyTo;
+  else delete box.dataset.replyTo;
+}
+
+function albumize(log) {
+  // (Each one, or album, after the one before: together if they're the same album, from the same
+  // person, and it isn't an answer to something (that starts an album of its own).)
+  // (One of an album's removed (its note where it was, as the conversation's kept it): the rest still
+  // one, and the note after them, as when it was removed while the album was showing.)
+  let prev = null;
+  let held = [];
+  for (const kid of [...log.children]) {
+    if (kid.parentElement !== log) continue; // (moved, just now)
+    if (albumOf(prev) && kid.classList.contains('removed')) {
+      held.push(kid);
+      continue;
+    }
+    const a = albumOf(kid);
+    const p = albumOf(prev);
+    const answers = !kid.classList.contains('album') && Boolean(kid.dataset.replyTo);
+    if (a && p && a.id === p.id && a.author === p.author && !answers) {
+      const box = prev.classList.contains('album') ? prev : wrapAlbum(prev);
+      const grid = albumGrid(box);
+      if (kid.classList.contains('album')) {
+        grid.append(...albumGrid(kid).children);
+        kid.remove();
+      } else {
+        grid.append(kid);
+      }
+      if (held.length) box.after(...held);
+      held = [];
+      fitAlbum(box);
+      prev = box;
+      continue;
+    }
+    held = [];
+    prev = kid;
+  }
+  for (const box of log.querySelectorAll(':scope > li.album')) {
+    const grid = albumGrid(box);
+    if (grid.children.length >= 2) {
+      fitAlbum(box);
+      continue;
+    }
+    // (One left on its own: itself again, its answer back with it.)
+    const only = grid.firstElementChild;
+    const up = box.querySelector(':scope > .reply-quote');
+    if (only && up && up.dataset.of === only.dataset.id) only.prepend(up);
+    box.replaceWith(...grid.children);
+  }
+}
+
+// (After what's just been done: before it's drawn, once for all of it.)
+const albumWaits = new Set();
+function albumsSoon(log) {
+  if (albumWaits.has(log)) return;
+  albumWaits.add(log);
+  queueMicrotask(() => {
+    albumWaits.delete(log);
+    if (log.isConnected || log.children.length) regroup(log);
+  });
+}
+
 // After messages are taken out: a day's heading with nothing left under it goes, and so does a
 // "new messages" line with nothing after it. The conversation's first and last days are its
 // messages' again, so the next one sent today has its "Today" heading.
 function tidyLog(dm) {
+  albumize(dm.log); // (an album with one picture left: itself again, before what's left is looked at)
   const kids = [...dm.log.children];
   const said = (li) => !li.classList.contains('day') && !li.classList.contains('new-divider');
   if (dm.divider && !kids.slice(kids.indexOf(dm.divider.el) + 1).some(said)) clearNewDivider(dm);
@@ -7498,8 +7622,9 @@ function markNew(dm, li) {
     const line = document.createElement('li');
     line.className = 'new-divider';
     line.setAttribute('role', 'separator');
-    li.before(line);
-    li.classList.remove('cont');
+    const at = (li.parentElement && li.parentElement.classList.contains('album-grid') && li.closest('li.album')) || li; // (one in an album: above it)
+    at.before(line);
+    at.classList.remove('cont');
     dm.divider = { el: line, count: 0, seen: false };
   }
   const n = ++dm.divider.count;
@@ -9665,7 +9790,10 @@ function sendFiles(list, replyTo = null, spoilers = []) {
   const dm = dmFor(friendId);
   if (dm.detached) return void jumpToNewest(dm).then(() => sendFiles(files, replyTo, spoilers));
   if (dm.save) {
-    files.forEach((file, i) => uploadFile(dm, file, i === 0 ? replyTo : null, Boolean(spoilers[i]))); // (the first one answers it)
+    // (Pictures picked together go as one album: they show side by side, a grid under one name.)
+    const pics = files.filter((f) => previewKind(f.type) === 'image').length;
+    const album = pics > 1 ? randomId() : null;
+    files.forEach((file, i) => uploadFile(dm, file, i === 0 ? replyTo : null, Boolean(spoilers[i]), album && previewKind(file.type) === 'image' ? album : null)); // (the first one answers it)
     return;
   }
   if (!(S.inCall && S.callWith === friendId && S.peer && !S.peer.away)) {
@@ -9684,12 +9812,12 @@ function sendFiles(list, replyTo = null, spoilers = []) {
 // Uploads a file to a saved conversation, showing its progress. When it's done, the
 // server sends it back as a message, which takes this card's place. Files sent together
 // go up one at a time, so they arrive in the order you picked them.
-function uploadFile(dm, file, replyTo = null, spoiler = false) {
+function uploadFile(dm, file, replyTo = null, spoiler = false, album = null) {
   if (file.size > S.maxFileMb * 1024 * 1024) {
     return toast(`"${file.name}" is too big. Files can be up to ${S.maxFileMb} MB.`, 6000);
   }
   if (!roomFor(file.size)) return toast(noRoomText(), 9000);
-  const t = { id: randomId(), dir: 'up', name: file.name || 'file', size: file.size, type: file.type, state: 'queued', sent: 0, replyTo, spoiler };
+  const t = { id: randomId(), dir: 'up', name: file.name || 'file', size: file.size, type: file.type, state: 'queued', sent: 0, replyTo, spoiler, album };
   const li = fileCard(t, 'You', Date.now());
   li.dataset.author = S.clientId;
   li.dataset.kind = 'file';
@@ -9739,6 +9867,7 @@ function startUpload(dm, t, file, xhr, done) {
   xhr.setRequestHeader('X-File-Type', t.type || '');
   if (t.replyTo) xhr.setRequestHeader('X-Reply-To', t.replyTo);
   if (t.spoiler) xhr.setRequestHeader('X-Spoiler', '1');
+  if (t.album) xhr.setRequestHeader('X-Album', t.album);
   xhr.upload.onprogress = (e) => {
     t.sent = e.loaded;
     renderProgress(t);
@@ -9803,7 +9932,7 @@ async function sendInPieces(dm, t, file, xhr, done) {
   });
   let received = 0;
   try {
-    received = (await api('POST', path, { id: t.id, name: t.name, type: t.type || '', size: file.size, replyTo: t.replyTo || null, spoiler: Boolean(t.spoiler) })).received || 0;
+    received = (await api('POST', path, { id: t.id, name: t.name, type: t.type || '', size: file.size, replyTo: t.replyTo || null, spoiler: Boolean(t.spoiler), album: t.album || null })).received || 0;
   } catch (err) {
     return failed(err.message || 'Upload failed. Try again.');
   }
@@ -10228,7 +10357,11 @@ function showPreview(card, f, url) {
     media.className = 'file-preview';
     media.alt = f.name;
     media.title = 'Click to see full size';
-    media.addEventListener('click', () => openLightbox(f, url));
+    // (Which picture it is, and its original: for the full-size view to step through an album.)
+    media.dataset.id = f.id || '';
+    media.dataset.full = url;
+    media.dataset.name = f.name || '';
+    media.addEventListener('click', () => openLightbox(f, url, media));
   } else {
     media = document.createElement(kind);
     media.className = `file-${kind}`;
@@ -10415,15 +10548,37 @@ function mediaFrame(card, media, kind, f, url) {
   return box;
 }
 
-function openLightbox(f, url) {
-  resetLbZoom();
-  el.lightbox.dataset.id = f.id;
-  el.lightboxImg.src = url;
-  el.lightboxImg.alt = f.name;
-  el.lightboxName.textContent = f.name;
-  el.lightboxSave.href = url;
-  el.lightboxSave.download = f.name;
+// (`from`: the picture clicked. One in an album: the album's others are a step either side of it,
+// with the arrows over it, or the arrow keys.)
+const lbAlbum = { list: null, at: 0 };
+function openLightbox(f, url, from = null) {
+  const grid = from && from.closest && from.closest('.album-grid');
+  lbAlbum.list = grid ? [...grid.querySelectorAll('img.file-preview')].map((img) => ({ id: img.dataset.id, name: img.dataset.name || img.alt || '', url: img.dataset.full })).filter((x) => x.url) : null;
+  if (lbAlbum.list && lbAlbum.list.length < 2) lbAlbum.list = null;
+  lbAlbum.at = lbAlbum.list ? Math.max(0, lbAlbum.list.findIndex((x) => x.id === f.id)) : 0;
+  showLightboxPicture(f.id, f.name, url);
   el.lightbox.showModal();
+}
+
+function showLightboxPicture(id, name, url) {
+  resetLbZoom();
+  el.lightbox.dataset.id = id;
+  el.lightboxImg.src = url;
+  el.lightboxImg.alt = name;
+  const many = lbAlbum.list ? lbAlbum.list.length : 0;
+  el.lightboxName.textContent = many ? `${name} · ${lbAlbum.at + 1} of ${many}` : name;
+  el.lightboxSave.href = url;
+  el.lightboxSave.download = name;
+  el.lightboxPrev.hidden = el.lightboxNext.hidden = !many;
+}
+
+// (The one before (-1) or after (1), round to the other end from either end.)
+function stepLightbox(by) {
+  const list = lbAlbum.list;
+  if (!list || !el.lightbox.open) return;
+  lbAlbum.at = (lbAlbum.at + by + list.length) % list.length;
+  const x = list[lbAlbum.at];
+  showLightboxPicture(x.id, x.name, x.url);
 }
 
 // ----- Zooming the full-size picture -----
@@ -10488,6 +10643,7 @@ function onLbDown(e) {
   if (lbZoom.pointers.size === 1) {
     lbZoom.travel = 0;
     lbZoom.downAt = e.timeStamp;
+    lbZoom.from = lbPoint(e); // (where a swipe started)
   }
   if (lbZoom.pointers.size === 2) {
     const [a, b] = [...lbZoom.pointers.values()];
@@ -10523,6 +10679,13 @@ function onLbUp(e) {
   if (!lbZoom.pointers.delete(e.pointerId)) return;
   if (lbZoom.pointers.size < 2) lbZoom.pinch = null;
   if (lbZoom.scale < 1.05 && lbZoom.scale !== 1) lbZoomAt({ x: 0, y: 0 }, 1); // (let go nearly fitted: fitted)
+  // (One in an album, not zoomed, a finger swept across it: the picture after (to the left) or before.)
+  if (e.type === 'pointerup' && !lbZoom.pointers.size && lbZoom.scale === 1 && lbAlbum.list && lbZoom.from && Number.isFinite(lbZoom.travel)) {
+    const p = lbPoint(e);
+    const dx = p.x - lbZoom.from.x;
+    const dy = p.y - lbZoom.from.y;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) return stepLightbox(dx < 0 ? 1 : -1);
+  }
   // (A quick press that didn't move is a tap. Taps are told apart here rather than from
   // clicks, which a phone can hold back or merge when they come quickly.)
   if (e.type === 'pointerup' && !lbZoom.pointers.size && lbZoom.travel <= 10 && e.timeStamp - lbZoom.downAt < 500) onLbTap(e);
@@ -24309,9 +24472,17 @@ async function init() {
   });
 
   el.lightboxClose.addEventListener('click', () => el.lightbox.close());
+  el.lightboxPrev.addEventListener('click', () => stepLightbox(-1));
+  el.lightboxNext.addEventListener('click', () => stepLightbox(1));
+  el.lightbox.addEventListener('keydown', (e) => {
+    if (!lbAlbum.list || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+    e.preventDefault();
+    stepLightbox(e.key === 'ArrowLeft' ? -1 : 1);
+  });
   // Clicking anywhere around the picture closes it, like Esc.
   closeOnBackdrop(el.lightbox);
   el.lightbox.addEventListener('close', () => {
+    lbAlbum.list = null;
     el.lightboxImg.removeAttribute('src');
     resetLbZoom();
   });

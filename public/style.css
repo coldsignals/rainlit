@@ -4463,3 +4463,41 @@ button.perk-tag:hover { filter: brightness(1.08); }
   font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
 }
 .tile-showcam:hover { background: rgba(32, 41, 58, 0.95); }
+
+/* Pictures sent together (app.js albumize): side by side, a grid under one name and time, as
+   Discord has them. Each is its own message still: its reactions in its corner, its menu on hover. */
+.album-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px;
+  width: min(100%, 520px); margin: 4px 0 0; padding: 0; list-style: none;
+}
+.album-grid:not([data-n="2"], [data-n="3"], [data-n="4"]) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.album-grid[data-n="3"] { grid-template-columns: 2fr 1fr; }
+.chat-log .album-grid > li {
+  position: relative; min-width: 0; aspect-ratio: 1;
+  margin: 0 !important; padding: 0 !important; border: 0; background: none;
+}
+.album-grid[data-n="2"] > li { aspect-ratio: 4 / 5; }
+.album-grid[data-n="3"] > li:first-child { grid-row: span 2; aspect-ratio: auto; }
+.album-grid > li > .msg-name, .album-grid > li > .msg-face, .album-grid > li .file-dl { display: none !important; }
+.album-grid > li .file-card { height: 100%; max-width: none; margin: 0; padding: 0; border: 0; background: none; }
+.album-grid > li .file-media { width: 100% !important; height: 100%; aspect-ratio: auto; border-radius: 0; }
+.album-grid > li .file-preview { object-fit: cover; }
+.album-grid > li:first-child .file-media { border-top-left-radius: 10px; }
+.album-grid > li .reactions { position: absolute; left: 6px; bottom: 6px; z-index: 1; margin: 0; }
+.album-grid > li .msg-tools { top: 6px; right: 6px; }
+/* (Only the picture under the pointer's own: not every one's at once, as the album's hovered.) */
+.chat-log li.album:hover .msg-tools { opacity: 0; pointer-events: none; }
+.chat-log li.album .album-grid > li:hover .msg-tools, .chat-log li.album .msg-tools:focus-within,
+.chat-log li.album .msg-tools.open { opacity: 1; pointer-events: auto; }
+
+/* The full-size view of one in an album: the one before and after, either side. */
+.lightbox-step {
+  position: absolute; top: 50%; z-index: 2; translate: 0 -50%;
+  width: 48px; height: 64px; display: grid; place-items: center; padding: 0;
+  border: 0; border-radius: 12px; background: rgba(14, 18, 28, 0.6); color: #fff; cursor: pointer;
+}
+.lightbox-step:hover, .lightbox-step:focus-visible { background: var(--lamp); color: var(--lamp-ink); }
+.lightbox-step .icon { width: 26px; height: 26px; }
+.lightbox-step.prev { left: 12px; }
+.lightbox-step.next { right: 12px; }
+.lightbox-step[hidden] { display: none; }

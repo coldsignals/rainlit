@@ -2097,13 +2097,17 @@ const fileTypeOf = (raw) => {
 };
 
 // All of it here (in `partial`): its hidden details out, then it's the message it's for.
-async function finishUpload(req, { id, name, safeType, partial, size, replyTo, spoiler = false }) {
+// (Pictures sent together: their album, the same on each (app.js sendFiles), so they show as one.)
+const albumOf = (s) => (typeof s === 'string' && /^[A-Za-z0-9_-]{6,40}$/.test(s) ? s : null);
+
+async function finishUpload(req, { id, name, safeType, partial, size, replyTo, spoiler = false, album = null }) {
   const final = path.join(dms.FILES_DIR, id);
   // Its hidden details come out (where and when a photo was taken, on what...: lib/scrub.js).
   size = (await scrub.scrubFile(partial, { type: safeType, name })) ?? size;
   fs.renameSync(partial, final);
   const answers = dms.replyTarget(req.dm.id, replyTo);
-  const message = dms.addMessage({ id, dm: req.dm.id, author: req.user.id, kind: 'file', file: { name, size, type: safeType, path: id }, meta: spoiler ? { spoiler: true } : null, replyTo: answers });
+  const meta = { ...(spoiler ? { spoiler: true } : {}), ...(album ? { album } : {}) };
+  const message = dms.addMessage({ id, dm: req.dm.id, author: req.user.id, kind: 'file', file: { name, size, type: safeType, path: id }, meta: Object.keys(meta).length ? meta : null, replyTo: answers });
   // (A file sent as a reply mentions whoever it answers, as a message does.)
   const mentions = withReplyMention(null, req, answers);
   if (mentions && mentions.ids.length) {
@@ -2153,7 +2157,7 @@ api.post(conv('/files'), needUser, needConv, (req, res) => {
       }
       return;
     }
-    res.json(await finishUpload(req, { id, name, safeType, partial, size, replyTo: req.get('x-reply-to'), spoiler: req.get('x-spoiler') === '1' }));
+    res.json(await finishUpload(req, { id, name, safeType, partial, size, replyTo: req.get('x-reply-to'), spoiler: req.get('x-spoiler') === '1', album: albumOf(req.get('x-album')) }));
   });
 });
 
@@ -2181,7 +2185,7 @@ api.post(conv('/files/uploads'), needUser, needConv, (req, res) => {
   if (had.meta && had.meta.user === req.user.id && had.meta.dm === req.dm.id && had.meta.size === size) return res.json({ received: had.received });
   const check = uploadCheck(req, id, size);
   if (!check.ok) return fail(res, check.status, check.error);
-  const meta = { user: req.user.id, dm: req.dm.id, size, name: fileNameOf(b.name), type: fileTypeOf(b.type), replyTo: b.replyTo ? String(b.replyTo).slice(0, 64) : null, spoiler: b.spoiler === true, at: Date.now() };
+  const meta = { user: req.user.id, dm: req.dm.id, size, name: fileNameOf(b.name), type: fileTypeOf(b.type), replyTo: b.replyTo ? String(b.replyTo).slice(0, 64) : null, spoiler: b.spoiler === true, album: albumOf(b.album), at: Date.now() };
   fs.writeFileSync(had.partial, Buffer.alloc(0));
   fs.writeFileSync(`${had.partial}.json`, JSON.stringify(meta));
   res.json({ received: 0 });
@@ -2215,7 +2219,7 @@ api.put(conv('/files/uploads/:upload'), needUser, needConv, (req, res) => {
     }
     if (received < p.meta.size) return res.json({ received });
     fs.rmSync(`${p.partial}.json`, { force: true });
-    res.json(await finishUpload(req, { id, name: p.meta.name, safeType: p.meta.type, partial: p.partial, size: received, replyTo: p.meta.replyTo, spoiler: p.meta.spoiler === true }));
+    res.json(await finishUpload(req, { id, name: p.meta.name, safeType: p.meta.type, partial: p.partial, size: received, replyTo: p.meta.replyTo, spoiler: p.meta.spoiler === true, album: albumOf(p.meta.album) }));
   });
 });
 // (Uploads left over a day: gone.)
