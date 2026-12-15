@@ -4963,7 +4963,7 @@ function messageActions(li) {
   if (media) actions.push('save');
   if (media && !media.url.startsWith('blob:')) actions.push('open');
   if (kind === 'text' || (kind === 'gif' && li.dataset.copy)) actions.push('copy');
-  if (kind === 'gif' && li._gif && li._gif.slug) actions.push('fav');
+  if ((kind === 'gif' && li._gif && li._gif.slug) || (kind === 'file' && li._favFile)) actions.push('fav');
   if (li.dataset.saved === '1' && ['text', 'file', 'gif'].includes(kind) && canPinHere()) actions.push('pin');
   if (li.dataset.saved === '1' && !isNotes(S.openDm)) actions.push('unread');
   if (!mine && li.dataset.saved === '1') actions.push('report');
@@ -5013,7 +5013,7 @@ function openMessageMenu(li, x, y) {
   el.msgSave.hidden = !actions.includes('save');
   el.msgSave.textContent = li.dataset.kind === 'gif' ? 'Save GIF' : 'Save';
   el.msgFav.hidden = !actions.includes('fav');
-  el.msgFav.textContent = li._gif && isGifFav(li._gif.slug) ? 'Remove from favorite GIFs' : 'Add to favorite GIFs';
+  el.msgFav.textContent = isGifFav(li._gif ? li._gif.slug : li._favFile ? fileGifKeys.get(li._favFile) : '') ? 'Remove from favorite GIFs' : 'Add to favorite GIFs';
   el.msgOpen.hidden = !actions.includes('open');
   el.msgCopy.textContent = li.dataset.kind === 'gif' ? 'Copy GIF link' : 'Copy text';
   el.msgReport.hidden = !actions.includes('report');
@@ -7121,11 +7121,24 @@ function showGifTab(tab) {
 // it, or lets it go. The picker's Favorites shows them, newest first, to send again in a click. One
 // let go of there stays till you look again (a star clicked by mistake is clicked again).
 const gifFavs = { list: null, loading: null, changedAt: 0 };
+// GIFs someone uploaded (not KLIPY's), up to 10 MB, can be favorites too: a copy of your own (server.js
+// /me/gifs/favorites/files), counted toward your room for files, so it stays even if its message goes.
+// Known by its fingerprint (up_...: the server says, lib/dms.js gifKey), so every copy of one shows
+// its star, whoever sent it. In the picker's Favorites with KLIPY's; clicked there, it's sent as a
+// file is, from your copy (sendFavoriteFile).
+const GIF_FAV_FILE_MAX = 10 * 1024 * 1024;
+const fileGifKeys = new Map(); // (an uploaded GIF's message id -> what it's called as a favorite)
+const favableGif = (f) => Boolean(f && f.type === 'image/gif' && f.size > 0 && f.size <= GIF_FAV_FILE_MAX);
 function loadGifFavs(fresh = false) {
   if (gifFavs.list && !fresh) return Promise.resolve(gifFavs.list);
   if (!gifFavs.loading) {
     gifFavs.loading = api('GET', '/me/gifs/favorites')
-      .then((r) => (gifFavs.list = r.gifs || []))
+      .then((r) => {
+        gifFavs.list = r.gifs || [];
+        // (One kept from a message here, on another device: its star knows it.)
+        for (const g of gifFavs.list) if (g.up && g.from && !fileGifKeys.has(g.from)) fileGifKeys.set(g.from, g.slug);
+        return gifFavs.list;
+      })
       .catch(() => gifFavs.list || [])
       .finally(() => { gifFavs.loading = null; });
   }
@@ -7135,14 +7148,15 @@ const isGifFav = (slug) => Boolean(slug && gifFavs.list && gifFavs.list.some((g)
 
 async function setGifFav(gif, on) {
   if (!gif || !gif.slug) return;
+  if (gif.up && on) return favFile(gif.from, gif.slug); // (one kept from an upload: kept again, from the GIF it came from)
   await loadGifFavs();
   const before = gifFavs.list.slice();
   gifFavs.list = on ? [gif, ...gifFavs.list.filter((g) => g.slug !== gif.slug)] : gifFavs.list.filter((g) => g.slug !== gif.slug);
   gifFavs.changedAt = Date.now();
   renderGifStars();
   try {
-    if (on) await api('PUT', '/me/gifs/favorites', { gif });
-    else await api('DELETE', `/me/gifs/favorites/${encodeURIComponent(gif.slug)}`);
+    const r = on ? await api('PUT', '/me/gifs/favorites', { gif }) : await api('DELETE', `/me/gifs/favorites/${encodeURIComponent(gif.slug)}`);
+    if (r && r.storage) noteStorage(r.storage); // (an uploaded one's copy, gone: room again)
   } catch (err) {
     gifFavs.list = before;
     renderGifStars();
@@ -7150,14 +7164,17 @@ async function setGifFav(gif, on) {
   }
 }
 
-// (Every star showing, as they are.)
+// (Every star showing, as they are. An uploaded GIF's is known by its message: what it's called as
+// a favorite comes with it, or once it's kept.)
+const starSlug = (b) => (b.dataset.file ? fileGifKeys.get(b.dataset.file) || '' : b.dataset.slug);
+function paintStar(b) {
+  const on = isGifFav(starSlug(b));
+  b.setAttribute('aria-pressed', String(on));
+  b.title = on ? 'Remove from favorite GIFs' : 'Add to favorite GIFs';
+  b.setAttribute('aria-label', b.title);
+}
 function renderGifStars() {
-  for (const b of document.querySelectorAll('.gif-star')) {
-    const on = isGifFav(b.dataset.slug);
-    b.setAttribute('aria-pressed', String(on));
-    b.title = on ? 'Remove from favorite GIFs' : 'Add to favorite GIFs';
-    b.setAttribute('aria-label', b.title);
-  }
+  for (const b of document.querySelectorAll('.gif-star')) paintStar(b);
 }
 
 function gifStar(gif) {
@@ -7171,12 +7188,74 @@ function gifStar(gif) {
     e.stopPropagation();
     setGifFav(gif, !isGifFav(gif.slug));
   });
-  const on = isGifFav(gif.slug);
-  b.setAttribute('aria-pressed', String(on));
-  b.title = on ? 'Remove from favorite GIFs' : 'Add to favorite GIFs';
-  b.setAttribute('aria-label', b.title);
+  paintStar(b);
   if (gifFavs.list === null) loadGifFavs().then(renderGifStars); // (not asked for yet: now)
   return b;
+}
+
+// An uploaded GIF's star (its message: `fileId`).
+function fileGifStar(fileId) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'gif-star';
+  b.dataset.file = fileId;
+  b.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>';
+  b.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    toggleFileFav(fileId);
+  });
+  paintStar(b);
+  if (gifFavs.list === null) loadGifFavs().then(renderGifStars);
+  return b;
+}
+
+function toggleFileFav(fileId) {
+  const slug = fileGifKeys.get(fileId);
+  if (slug && isGifFav(slug)) setGifFav({ slug, up: true }, false);
+  else favFile(fileId, slug);
+}
+
+// Keeps a copy of an uploaded GIF (`fileId`: its message) as a favorite. (`slug`: what it'll be
+// called, if that's known already, so its star fills straight away.)
+async function favFile(fileId, slug = '') {
+  if (!fileId) return toast("That GIF isn't there any more.");
+  await loadGifFavs();
+  const before = gifFavs.list.slice();
+  if (slug) gifFavs.list = [{ slug, up: true }, ...gifFavs.list.filter((g) => g.slug !== slug)];
+  gifFavs.changedAt = Date.now();
+  renderGifStars();
+  try {
+    const r = await api('POST', '/me/gifs/favorites/files', { file: fileId });
+    fileGifKeys.set(fileId, r.gif.slug);
+    gifFavs.list = [r.gif, ...gifFavs.list.filter((g) => g.slug !== r.gif.slug)];
+    gifFavs.changedAt = Date.now();
+    renderGifStars();
+    if (r.storage) noteStorage(r.storage);
+  } catch (err) {
+    gifFavs.list = before;
+    renderGifStars();
+    toast(err.message);
+  }
+}
+
+// One kept from an upload, sent (as a file is: server.js conv /files/favorite), from your copy.
+async function sendFavoriteFile(friendId, gif, replyTo = null) {
+  const dm = dmFor(friendId);
+  if (dm.detached) await jumpToNewest(dm);
+  const id = randomId();
+  fileGifKeys.set(id, gif.slug);
+  const li = appendMessage(dm, { id, dm: '', author: S.clientId, kind: 'file', file: { name: gif.name || 'favorite.gif', size: gif.size || 0, type: 'image/gif', url: `${SERVER}${gif.url}` }, replyTo: replyTo && { id: replyTo }, at: Date.now() });
+  li.classList.add('pending');
+  clearNewDivider(dm);
+  scrollChat(dm.log);
+  try {
+    const r = await api('POST', `${convPath(friendId)}/files/favorite`, { id, slug: gif.slug, replyTo });
+    appendMessage(dm, r.message);
+    if (r.storage) noteStorage(r.storage);
+  } catch (err) {
+    markSendFailed(li, err, () => sendFavoriteFile(friendId, gif, replyTo));
+  }
 }
 
 async function showGifFavs() {
@@ -7272,12 +7351,15 @@ function gifPickTile(gif, q) {
   const w = gif.thumbWidth || gif.width;
   const h = gif.thumbHeight || gif.height;
   if (w && h) img.style.aspectRatio = `${w} / ${h}`;
-  const src = [gif.thumb, gif.img, gif.poster].find((u) => KLIPY_LINK.test(u || ''));
+  // (One kept from an upload: your copy, on Rainlit. KLIPY's: from KLIPY.)
+  const src = gif.up ? (/^\/api\/me\/gifs\/favorites\//.test(gif.url || '') ? `${SERVER}${gif.url}` : '')
+    : [gif.thumb, gif.img, gif.poster].find((u) => KLIPY_LINK.test(u || ''));
   if (src) img.src = src;
   btn.append(img);
   btn.addEventListener('click', () => {
     closeGifPanel();
-    sendGif(S.openDm, gif, q, replyingTo(S.openDm));
+    if (gif.up) sendFavoriteFile(S.openDm, gif, replyingTo(S.openDm));
+    else sendGif(S.openDm, gif, q, replyingTo(S.openDm));
     stopReply();
   });
   tile.append(btn, gifStar(gif));
@@ -10399,7 +10481,9 @@ function addFileCard(t) {
 // A file kept in a saved conversation.
 function savedFileItem(m, who) {
   const t = { id: m.id, name: m.file.name, size: m.file.size, type: m.file.type, preview: m.file.preview, poster: m.file.poster, play: m.file.play, spoiler: Boolean(m.file.spoiler), dir: 'saved', state: 'done' };
+  if (m.file.gifKey) fileGifKeys.set(m.id, m.file.gifKey); // (a GIF: what it's called as a favorite, for its star)
   const li = fileCard(t, who, m.at);
+  if (favableGif(t)) li._favFile = m.id; // (for its menu's Add to favorite GIFs)
   t.ui.save.href = m.file.url;
   showPreview(t.ui.card, t, m.file.url);
   if (!m.file.poster && m.author === S.clientId && previewKind(m.file.type) === 'video') stillLater(m);
@@ -10494,6 +10578,8 @@ function showPreview(card, f, url) {
     toSpeaker(media);
   }
   const shown = kind === 'audio' ? media : mediaFrame(card, media, kind, f, url);
+  // (A GIF someone uploaded: its star, to keep it as a favorite GIF. On hover; on a phone, its menu.)
+  if (kind === 'image' && f.dir === 'saved' && f.id && favableGif(f)) shown.append(fileGifStar(f.id));
   if (f.spoiler && kind !== 'audio') spoilerOver(shown);
   // If you were at the bottom of the conversation, stay there as the picture or video takes up
   // room. (This runs after the frame has taken its shape.)
@@ -19427,7 +19513,7 @@ function renderFilesSummary() {
   el.filesUsed.textContent = `(${fmtBytes(s.used)} of ${fmtBytes(s.limit)})`;
   el.filesBar.style.width = `${Math.min(100, (s.used / s.limit) * 100)}%`;
   el.filesBar.parentElement.classList.toggle('nearly', s.used >= s.limit * 0.9);
-  el.filesNote.textContent = `Everything you've sent that's still here counts, in conversations, spaces and your notes, until you delete it. You have ${fmtBytes(Math.max(0, s.limit - s.used))} left.`;
+  el.filesNote.textContent = `Everything you've sent that's still here counts, in conversations, spaces and your notes, until you delete it, and so do GIFs you've kept as favorites from uploads. You have ${fmtBytes(Math.max(0, s.limit - s.used))} left.`;
 }
 
 async function renderFilesList() {
@@ -24035,6 +24121,7 @@ async function init() {
     const li = msgMenuLi;
     closeMessageMenu();
     if (li && li._gif) setGifFav(li._gif, !isGifFav(li._gif.slug));
+    else if (li && li._favFile) toggleFileFav(li._favFile);
   });
   el.msgPin.addEventListener('click', () => {
     const li = msgMenuLi;

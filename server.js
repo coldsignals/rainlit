@@ -1045,11 +1045,22 @@ api.get('/me/files', needUser, (req, res) => {
     id: r.id, name: r.file_name, size: r.file_size, type: r.file_type, at: r.created_at,
     url: dms.fileUrl(r.id, r.file_name), where: keep.placeText(r), kept: true,
   }));
-  res.json({ ...storage.of(req.user), files: [...files, ...kept].sort((a, b) => b.size - a.size).slice(0, 1000) });
+  // (And your copies of uploaded GIFs kept as favorites: /me/gifs/favorites/files.)
+  const favs = db.prepare('SELECT slug, gif, file_size, created_at FROM gif_favorites WHERE user_id = ? AND file_path IS NOT NULL').all(req.user.id).map((r) => {
+    let g = {};
+    try { g = JSON.parse(r.gif); } catch {}
+    return { id: r.slug, name: g.name || 'favorite.gif', size: r.file_size, type: 'image/gif', at: r.created_at, url: `/api/me/gifs/favorites/${r.slug}/file`, where: 'Your favorite GIFs', favorite: true };
+  });
+  res.json({ ...storage.of(req.user), files: [...files, ...kept, ...favs].sort((a, b) => b.size - a.size).slice(0, 1000) });
 });
 
 // Deleting one: like deleting it in its conversation (those who can see it are told).
 api.delete('/me/files/:id', needUser, (req, res) => {
+  // (Your copy of a favorite GIF: let go of, as a favorite.)
+  if (String(req.params.id).startsWith('up_')) {
+    if (!dropGifFav(req.user, String(req.params.id).slice(0, 200)).gone) return fail(res, 404, "That file isn't there any more.");
+    return res.json({ ok: true, storage: storage.of(req.user) });
+  }
   const r = dms.getRow(req.params.id);
   // (One your record kept, its conversation or channel gone: from your record, and gone.)
   if (!r) {
@@ -2051,7 +2062,8 @@ api.get('/me/gifs/favorites', needUser, (req, res) => {
 api.put('/me/gifs/favorites', needUser, (req, res) => {
   const g = (req.body || {}).gif;
   const gif = cleanGif(g);
-  if (!gif) return fail(res, 400, "That GIF didn't come through right. Try another.");
+  // (up_...: an uploaded one's name, kept from its file: /me/gifs/favorites/files.)
+  if (!gif || gif.slug.startsWith('up_')) return fail(res, 400, "That GIF didn't come through right. Try another.");
   const size = (n) => (Number.isInteger(n) && n > 0 && n <= 4000 ? n : null);
   const thumb = typeof g.thumb === 'string' && KLIPY_MEDIA.test(g.thumb) ? g.thumb : null;
   const kept = { ...gif, ...(thumb ? { thumb, thumbWidth: size(g.thumbWidth), thumbHeight: size(g.thumbHeight) } : {}) };
@@ -2064,9 +2076,88 @@ api.put('/me/gifs/favorites', needUser, (req, res) => {
   res.json({ gif: kept });
 });
 api.delete('/me/gifs/favorites/:slug', needUser, (req, res) => {
-  db.prepare('DELETE FROM gif_favorites WHERE user_id = ? AND slug = ?').run(req.user.id, String(req.params.slug).slice(0, 200));
+  const out = dropGifFav(req.user, String(req.params.slug).slice(0, 200));
+  res.json({ ok: true, ...(out.file ? { storage: storage.of(req.user) } : {}) });
+});
+
+// One let go of (an uploaded one's copy with it, wherever it is), and their devices told.
+function dropGifFav(user, slug) {
+  const row = db.prepare('SELECT file_path FROM gif_favorites WHERE user_id = ? AND slug = ?').get(user.id, slug);
+  if (!row) return { gone: false };
+  db.prepare('DELETE FROM gif_favorites WHERE user_id = ? AND slug = ?').run(user.id, slug);
+  if (row.file_path) blobs.remove('gifs', row.file_path);
+  realtime.sendToUser(user.id, { type: 'gif-favorites' });
+  return { gone: true, file: Boolean(row.file_path) };
+}
+
+// An uploaded GIF (one you can see: in a conversation, a channel or your notes), kept as a favorite:
+// a copy of it, yours (it counts toward your room for files: lib/storage.js), so it stays even if the
+// message it came from goes. Named by its fingerprint (up_ and the start of it), as its star knows it
+// wherever it was sent (lib/dms.js fileJson gifKey), so the same GIF twice is one favorite. Up to
+// 10 MB, so the picker stays quick.
+const GIF_FAV_FILE_MB = 10;
+const isGifData = (buf) => buf.length >= 13 && /^GIF8[79]a$/.test(buf.toString('latin1', 0, 6));
+api.post('/me/gifs/favorites/files', needUser, async (req, res) => {
+  const fileId = String((req.body || {}).file || '').slice(0, 64);
+  const r = fileFor(req.user, fileId);
+  if (!r || !r.file_path) return fail(res, 404, "That GIF isn't there any more.");
+  if (r.file_type !== 'image/gif') return fail(res, 400, 'Only GIFs can be favorite GIFs.');
+  if (r.file_size > GIF_FAV_FILE_MB * storage.MB) return fail(res, 413, `Favorite GIFs can be up to ${GIF_FAV_FILE_MB} MB, and this one's ${storage.size(r.file_size)}.`);
+  if (tooFast(uploadPace, req.user.id)) return fail(res, 429, "You're keeping GIFs very fast. Wait a moment, then try again.");
+  const src = await blobs.localCopy('files', r.file_path);
+  if (!src) return fail(res, 404, "That GIF isn't there any more.");
+  const buf = fs.readFileSync(src);
+  if (!isGifData(buf)) return fail(res, 400, "That file isn't really a GIF, so it can't be a favorite GIF.");
+  const hash = crypto.createHash('sha256').update(buf).digest('hex');
+  // (One sent before fingerprints were kept: its star knows it from now on.)
+  if (!r.file_hash && dms.getRow(r.id)) db.prepare('UPDATE messages SET file_hash = ? WHERE id = ?').run(hash, r.id);
+  const slug = `up_${hash.slice(0, 32)}`;
+  const keptNow = () => db.prepare('SELECT gif FROM gif_favorites WHERE user_id = ? AND slug = ?').get(req.user.id, slug);
+  const had = keptNow();
+  if (had) {
+    // (One of theirs already: to the front again, as a KLIPY one is.)
+    db.prepare('UPDATE gif_favorites SET created_at = ? WHERE user_id = ? AND slug = ?').run(Date.now(), req.user.id, slug);
+    realtime.sendToUser(req.user.id, { type: 'gif-favorites' });
+    return res.json({ gif: JSON.parse(had.gif), storage: storage.of(req.user) });
+  }
+  const count = db.prepare('SELECT COUNT(*) n FROM gif_favorites WHERE user_id = ?').get(req.user.id).n;
+  if (count >= GIF_FAVS_MAX) return fail(res, 409, `You have ${GIF_FAVS_MAX} favorite GIFs. Take one off to add another.`);
+  const room = storage.of(req.user);
+  if (room.used + buf.length > room.limit) {
+    return fail(res, 413, `You've used ${storage.size(room.used)} of your ${storage.size(room.limit)} for files, and a favorite GIF kept from an upload counts too. Delete some files you don't need any more to make room (Your profile, then Your files).`);
+  }
+  if (!storage.diskHasRoom(buf.length)) return fail(res, 507, "Rainlit's out of room for files right now. Try again later.");
+  const name = `${crypto.randomBytes(16).toString('hex')}.gif`;
+  fs.writeFileSync(blobs.localPath('gifs', name), buf);
+  const gif = {
+    slug, up: true, title: r.file_name.replace(/\.gif$/i, ''), name: r.file_name, size: buf.length,
+    width: buf.readUInt16LE(6) || null, height: buf.readUInt16LE(8) || null,
+    url: `/api/me/gifs/favorites/${slug}/file`, from: r.id,
+  };
+  const added = db.prepare('INSERT OR IGNORE INTO gif_favorites (user_id, slug, gif, created_at, file_path, file_size) VALUES (?, ?, ?, ?, ?, ?)')
+    .run(req.user.id, slug, JSON.stringify(gif), Date.now(), name, buf.length);
+  if (!added.changes) {
+    // (Kept from another of their devices just now: that one.)
+    fs.rmSync(blobs.localPath('gifs', name), { force: true });
+    const now = keptNow();
+    return now ? res.json({ gif: JSON.parse(now.gif), storage: storage.of(req.user) }) : fail(res, 409, 'Try that again.');
+  }
+  blobs.offload('gifs', name, 'image/gif');
   realtime.sendToUser(req.user.id, { type: 'gif-favorites' });
-  res.json({ ok: true });
+  res.json({ gif, storage: storage.of(req.user) });
+});
+
+// An uploaded one, for its keeper to see (the picker, Your files).
+api.get('/me/gifs/favorites/:slug/file', needUser, (req, res) => {
+  const row = db.prepare('SELECT gif, file_path FROM gif_favorites WHERE user_id = ? AND slug = ?').get(req.user.id, String(req.params.slug).slice(0, 200));
+  if (!row || !row.file_path) return res.sendStatus(404);
+  let name = 'favorite.gif';
+  try { name = JSON.parse(row.gif).name || name; } catch {}
+  blobs.send(res, 'gifs', row.file_path, {
+    type: 'image/gif',
+    disposition: `inline; filename*=UTF-8''${encodeURIComponent(name)}`,
+    headers: { 'Content-Security-Policy': "default-src 'none'; sandbox" },
+  });
 });
 
 // A video's still (what shows before it plays), from the app of whoever sent it, which makes it
@@ -2133,14 +2224,17 @@ const fileTypeOf = (raw) => {
 // (Pictures sent together: their album, the same on each (app.js sendFiles), so they show as one.)
 const albumOf = (s) => (typeof s === 'string' && /^[A-Za-z0-9_-]{6,40}$/.test(s) ? s : null);
 
-async function finishUpload(req, { id, name, safeType, partial, size, replyTo, spoiler = false, album = null }) {
+async function finishUpload(req, { id, name, safeType, partial, size, replyTo, spoiler = false, album = null, fingerprint = false }) {
   const final = path.join(dms.FILES_DIR, id);
   // Its hidden details come out (where and when a photo was taken, on what...: lib/scrub.js).
   size = (await scrub.scrubFile(partial, { type: safeType, name })) ?? size;
   fs.renameSync(partial, final);
+  // (One of your favorite GIFs: its fingerprint now, so its star shows it's one straight away. Any
+  // other file's is added just after: lib/abuse.js afterUpload.)
+  const hash = fingerprint ? crypto.createHash('sha256').update(fs.readFileSync(final)).digest('hex') : null;
   const answers = dms.replyTarget(req.dm.id, replyTo);
   const meta = { ...(spoiler ? { spoiler: true } : {}), ...(album ? { album } : {}) };
-  const message = dms.addMessage({ id, dm: req.dm.id, author: req.user.id, kind: 'file', file: { name, size, type: safeType, path: id }, meta: Object.keys(meta).length ? meta : null, replyTo: answers });
+  const message = dms.addMessage({ id, dm: req.dm.id, author: req.user.id, kind: 'file', file: { name, size, type: safeType, path: id, hash }, meta: Object.keys(meta).length ? meta : null, replyTo: answers });
   // (A file sent as a reply mentions whoever it answers, as a message does.)
   const mentions = withReplyMention(null, req, answers);
   if (mentions && mentions.ids.length) {
@@ -2192,6 +2286,30 @@ api.post(conv('/files'), needUser, needConv, (req, res) => {
     }
     res.json(await finishUpload(req, { id, name, safeType, partial, size, replyTo: req.get('x-reply-to'), spoiler: req.get('x-spoiler') === '1', album: albumOf(req.get('x-album')) }));
   });
+});
+
+// One of your favorite GIFs kept from an upload (/me/gifs/favorites/files), sent: from your copy, as a
+// file sent here would be (the same checks, and it counts toward your room).
+api.post(conv('/files/favorite'), needUser, needConv, async (req, res) => {
+  const b = req.body || {};
+  const id = String(b.id || '');
+  const row = db.prepare('SELECT gif, file_path, file_size FROM gif_favorites WHERE user_id = ? AND slug = ?').get(req.user.id, String(b.slug || '').slice(0, 200));
+  if (!row || !row.file_path) return fail(res, 404, "That favorite GIF isn't there any more.");
+  const check = uploadCheck(req, id, row.file_size);
+  if (!check.ok) return fail(res, check.status, check.error);
+  const src = await blobs.localCopy('gifs', row.file_path);
+  if (!src) return fail(res, 404, "That favorite GIF isn't there any more.");
+  let name = 'favorite.gif';
+  try { name = fileNameOf(JSON.parse(row.gif).name); } catch {}
+  const partial = path.join(dms.FILES_DIR, `${id}.part`);
+  try {
+    fs.copyFileSync(src, partial);
+    res.json(await finishUpload(req, { id, name, safeType: 'image/gif', partial, size: row.file_size, replyTo: b.replyTo ? String(b.replyTo).slice(0, 64) : null, fingerprint: true }));
+  } catch (err) {
+    console.error('[gif favorite]', err);
+    fs.rm(partial, { force: true }, () => {});
+    if (!res.headersSent) fail(res, 500, "That GIF didn't send. Try again.");
+  }
 });
 
 // ----- A big file, in pieces (resumable) -----

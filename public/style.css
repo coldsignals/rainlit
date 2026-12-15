@@ -4524,9 +4524,14 @@ button.perk-tag:hover { filter: brightness(1.08); }
 .gif-star:hover { background: rgba(32, 41, 58, 0.95); }
 .gif-star[aria-pressed="true"] { color: #f5c518; }
 .gif-star[aria-pressed="true"] .icon { fill: currentColor; }
-.gif-item:hover .gif-star, .gif-msg:hover .gif-star, .gif-star:focus-visible { opacity: 1; }
+.gif-item:hover .gif-star, .gif-msg:hover .gif-star, .file-pic:hover .gif-star, .gif-star:focus-visible { opacity: 1; }
+/* (On an uploaded picture, beside its Save button (.file-dl), the same shape; in an album, which
+   doesn't show that button, in the corner.) */
+.file-pic > .gif-star { top: 8px; right: 48px; width: 34px; height: 34px; border-radius: 9px; background: rgba(14, 18, 28, 0.7); }
+.file-pic > .gif-star .icon { width: 18px; height: 18px; }
+.album-grid > li .file-pic > .gif-star { top: 6px; right: 6px; }
 /* (A phone has no hover: the picker's always show; one in a conversation, its menu instead.) */
 @media (hover: none) {
   .gif-item .gif-star { opacity: 1; }
-  .gif-msg .gif-star { display: none; }
+  .gif-msg .gif-star, .file-pic .gif-star { display: none; }
 }
