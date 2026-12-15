@@ -131,7 +131,7 @@ for (const id of [
   'dm', 'dm-back', 'dm-who', 'dm-face', 'dm-name', 'dm-sub', 'dm-save', 'dm-call-btn', 'dm-close', 'dm-notice', 'dm-waiting', 'dm-waiting-text', 'dm-waiting-join', 'channel-mute', 'members-toggle', 'member-panel',
   'menu', 'menu-message', 'menu-call', 'menu-profile', 'menu-homepage', 'menu-homepage-new', 'menu-remove', 'menu-block', 'channel-menu', 'cm-mute',
   'profile-bday-month', 'profile-bday-day', 'profile-bday-shown', 'mp-birthday',
-  'brand', 'msg-menu', 'msg-reacts', 'emoji-dialog', 'emoji-btn', 'space-emoji', 'msg-reply', 'msg-edit', 'msg-save', 'msg-open', 'msg-copy', 'msg-report', 'msg-delete', 'edit-bar', 'edit-hint', 'edit-cancel', 'reply-bar', 'reply-name', 'reply-snippet', 'reply-cancel', 'typing', 'starting',
+  'brand', 'msg-menu', 'msg-fav', 'msg-reacts', 'emoji-dialog', 'emoji-btn', 'space-emoji', 'msg-reply', 'msg-edit', 'msg-save', 'msg-open', 'msg-copy', 'msg-report', 'msg-delete', 'edit-bar', 'edit-hint', 'edit-cancel', 'reply-bar', 'reply-name', 'reply-snippet', 'reply-cancel', 'typing', 'starting',
   'call-elsewhere', 'call-elsewhere-text', 'call-elsewhere-btn', 'call-mini', 'call-mini-video', 'call-mini-name', 'call-mini-back', 'call-mini-close',
   'ring', 'ring-face', 'ring-name', 'ring-sub', 'ring-decline', 'ring-join',
   'groups', 'group-list', 'groups-empty', 'new-group-btn', 'group-pick', 'group-pick-form', 'group-pick-title', 'group-pick-name-field', 'group-pick-name', 'group-pick-hint', 'group-pick-list', 'group-pick-error', 'group-pick-go',
@@ -154,7 +154,7 @@ for (const id of [
   'stage', 'remote-video', 'call-grid', 'waiting', 'waiting-title', 'waiting-text', 'ring-again-btn',
   'peer-card', 'peer-avatar', 'peer-initial', 'peer-photo', 'peer-name', 'peer-muted', 'peer-idle', 'peer-show-cam', 'peer-away', 'peer-away-time', 'offline-banner',
   'video-label', 'video-muted', 'video-name', 'video-idle', 'fullscreen-btn', 'popout-btn', 'pin-btn', 'hide-cam-btn', 'self-view', 'local-video',
-  'chat-log', 'chat-form', 'chat-input', 'chat-mirror', 'chat-count', 'gif-btn', 'gif-panel', 'gif-search', 'gif-grid', 'gif-cols', 'gif-status', 'attach-btn', 'attach-tray', 'file-input', 'file-tpl', 'drop-overlay', 'drop-text',
+  'chat-log', 'chat-form', 'chat-input', 'chat-mirror', 'chat-count', 'gif-btn', 'gif-panel', 'gif-search', 'gif-tab-trending', 'gif-tab-favorites', 'gif-grid', 'gif-cols', 'gif-status', 'attach-btn', 'attach-tray', 'file-input', 'file-tpl', 'drop-overlay', 'drop-text',
   'mic-btn', 'deafen-btn', 'cam-btn', 'flip-btn', 'route-btn', 'screen-btn', 'screen-switch-btn', 'leave-btn', 'toast', 'rain', 'rain-input', 'weather-name', 'rain-note', 'rain-calls-input',
   'theme-list', 'theme-extras-box', 'theme-extras-title', 'theme-extras', 'theme-try', 'theme-try-text', 'theme-try-btn',
   'settings', 'settings-nav', 'ui-scale', 'mic-select', 'mic-hint', 'cam-select', 'speaker-field', 'speaker-select', 'share-quality', 'volume-input', 'volume-value', 'volume-hint', 'duck-field', 'duck-input', 'duck-status', 'noise-select', 'noise-hint', 'noise-strength-field', 'noise-strength', 'noise-strength-value', 'echo-input', 'gain-input', 'ptt-input', 'ptt-details', 'ptt-key-btn', 'ptt-hint', 'sounds-input', 'previews-input', 'msg-previews', 'tts-select', 'tts-volume', 'tts-volume-value', 'tts-test-btn', 'tts-problem', 'tts-problem-text', 'tts-settings-btn', 'tts-away-field', 'tts-away-input', 'clicks-input', 'hp-autoplay-input', 'embeds-input', 'compact-input', 'stats-input', 'relay-field', 'relay-input', 'trace-input', 'stream-stats', 'stream-audio', 'stream-mute', 'stream-volume', 'stream-volume-value', 'app-note', 'push-note', 'get-apps', 'server-name', 'server-switch', 'server-switch-btn', 'server-note', 'server-host', 'server-change-btn', 'server-dialog', 'server-form', 'server-input', 'server-error', 'server-connect-btn', 'server-default-btn', 'rail', 'rail-home', 'rail-spaces', 'rail-add', 'rail-tip', 'events-btn', 'events-now', 'events-count', 'events', 'events-title', 'events-new', 'events-free', 'events-list', 'events-none', 'events-tab-coming', 'events-tab-past', 'event-repeats', 'event-scope', 'event-scope-q', 'event-scope-one', 'event-scope-all', 'event-edit', 'event-edit-form', 'event-edit-title', 'event-name', 'event-day', 'event-start', 'event-end', 'event-free', 'free-week-prev', 'free-week-label', 'free-week-next', 'free-week', 'free-week-note', 'event-where', 'event-place-field', 'event-place', 'event-about', 'event-error', 'event-delete', 'event-save', 'free-times', 'free-times-form', 'free-edit', 'free-tz', 'free-clear', 'free-save', 'free-times-btn', 'event-bar', 'event-bar-title', 'event-bar-sub', 'event-bar-join', 'event-bar-x', 'space-head', 'space-title', 'home-side', 'space-side', 'add-channel-btn', 'channel-list', 'voice-section', 'add-voice-btn', 'voice-list', 'voice-alone', 'voice-alone-text', 'voice-stay', 'voice-panel', 'voice-panel-status', 'voice-panel-name', 'voice-panel-where', 'voice-hear', 'voice-view', 'voice-back', 'voice-title', 'voice-sub', 'voice-video-only', 'voice-grid', 'voice-stats', 'voice-audio', 'space-menu', 'sm-invite', 'sm-members', 'sm-settings', 'sm-notify', 'sm-leave', 'mention-pick', 'space-new', 'space-create-form', 'space-create-name', 'space-join-form', 'space-join-code', 'space-import-form', 'space-import-link', 'space-import-preview', 'space-import-btn', 'space-new-error', 'space-invite', 'space-invite-name', 'space-invite-link', 'space-invite-copy', 'space-members', 'space-member-list', 'space-settings', 'space-tabs', 'space-general', 'space-roles', 'space-channels', 'space-moderation', 'mod-dialog', 'mod-form', 'mod-title', 'mod-text', 'mod-length-field', 'mod-length', 'mod-purge-field', 'mod-purge', 'mod-reason', 'mod-error', 'mod-confirm', 'space-rename-form', 'space-rename-input', 'space-pic', 'space-pic-btn', 'space-pic-remove', 'space-pic-input', 'space-channel-admin', 'space-danger', 'space-delete-btn', 'space-settings-error', 'flag-list', 'evidence-list', 'announce-form', 'announce-title', 'announce-body', 'announce-link', 'announce-change', 'announce-date', 'announce-soon', 'announce-error', 'announce-list',
@@ -2146,6 +2146,9 @@ function handleServerMessage(msg) {
       renderAdminDot();
       if (el.admin.open) renderFeedbackAdmin();
       else toast(`${msg.from} sent ${msg.kind === 'bug' ? 'a bug report' : msg.kind === 'idea' ? 'an idea' : 'some feedback'}. It's in the admin panel.`, 6000);
+      return;
+    case 'gif-favorites':
+      onGifFavorites();
       return;
     case 'feedback-update':
       // (Feedback you sent, replied to or done.)
@@ -4960,6 +4963,7 @@ function messageActions(li) {
   if (media) actions.push('save');
   if (media && !media.url.startsWith('blob:')) actions.push('open');
   if (kind === 'text' || (kind === 'gif' && li.dataset.copy)) actions.push('copy');
+  if (kind === 'gif' && li._gif && li._gif.slug) actions.push('fav');
   if (li.dataset.saved === '1' && ['text', 'file', 'gif'].includes(kind) && canPinHere()) actions.push('pin');
   if (li.dataset.saved === '1' && !isNotes(S.openDm)) actions.push('unread');
   if (!mine && li.dataset.saved === '1') actions.push('report');
@@ -5008,6 +5012,8 @@ function openMessageMenu(li, x, y) {
   el.msgPin.textContent = S.openDm && dmFor(S.openDm).pins && dmFor(S.openDm).pins.has(li.dataset.id) ? 'Unpin message' : 'Pin message';
   el.msgSave.hidden = !actions.includes('save');
   el.msgSave.textContent = li.dataset.kind === 'gif' ? 'Save GIF' : 'Save';
+  el.msgFav.hidden = !actions.includes('fav');
+  el.msgFav.textContent = li._gif && isGifFav(li._gif.slug) ? 'Remove from favorite GIFs' : 'Add to favorite GIFs';
   el.msgOpen.hidden = !actions.includes('open');
   el.msgCopy.textContent = li.dataset.kind === 'gif' ? 'Copy GIF link' : 'Copy text';
   el.msgReport.hidden = !actions.includes('report');
@@ -6781,6 +6787,7 @@ function renderMessage(m) {
   } else if (m.kind === 'gif') {
     li = document.createElement('li');
     li.append(messageHead(who, m.at), gifElement(m.meta || {}));
+    li._gif = m.meta || null; // (for its menu's Add to favorite GIFs)
   } else if (m.kind === 'call') {
     li = callLine(m);
   } else if (m.kind === 'pinned') {
@@ -7054,7 +7061,7 @@ async function sendText(friendId, text, replyTo = null) {
 // KLIPY's rules: searches go straight from your browser to KLIPY (not through our
 // server), GIFs load from KLIPY's own links, and results keep KLIPY's order.
 
-const gifs = { q: '', page: 0, more: false, loading: false, token: 0, trending: null, timer: null };
+const gifs = { q: '', page: 0, more: false, loading: false, token: 0, trending: null, timer: null, tab: store.get('gifTab', 'trending') === 'favorites' ? 'favorites' : 'trending' };
 const KLIPY_LINK = /^https:\/\/static\d*\.klipy\.com\//;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -7093,8 +7100,108 @@ function openGifPanel() {
   el.gifPanel.hidden = false;
   el.gifBtn.setAttribute('aria-expanded', 'true');
   el.gifSearch.value = '';
-  loadGifs('', true);
+  showGifTab(gifs.tab);
   el.gifSearch.focus();
+}
+
+// Trending, or your favorites (as it was last left, on this device). Something typed in the search:
+// KLIPY's results, whichever; emptied, the tab's again. A tab picked: its own, the search emptied.
+function showGifTab(tab) {
+  gifs.tab = tab === 'favorites' ? 'favorites' : 'trending';
+  store.set('gifTab', gifs.tab);
+  el.gifTabTrending.setAttribute('aria-selected', String(gifs.tab === 'trending'));
+  el.gifTabFavorites.setAttribute('aria-selected', String(gifs.tab === 'favorites'));
+  if (gifs.tab === 'favorites') showGifFavs();
+  else loadGifs('', true);
+}
+
+// ----- Favorite GIFs -----
+// Yours, kept on Rainlit (server.js /me/gifs/favorites), so they're on every device: a star on a
+// GIF (in the picker, or on one in a conversation, or "Add to favorite GIFs" in its menu) keeps
+// it, or lets it go. The picker's Favorites shows them, newest first, to send again in a click. One
+// let go of there stays till you look again (a star clicked by mistake is clicked again).
+const gifFavs = { list: null, loading: null, changedAt: 0 };
+function loadGifFavs(fresh = false) {
+  if (gifFavs.list && !fresh) return Promise.resolve(gifFavs.list);
+  if (!gifFavs.loading) {
+    gifFavs.loading = api('GET', '/me/gifs/favorites')
+      .then((r) => (gifFavs.list = r.gifs || []))
+      .catch(() => gifFavs.list || [])
+      .finally(() => { gifFavs.loading = null; });
+  }
+  return gifFavs.loading;
+}
+const isGifFav = (slug) => Boolean(slug && gifFavs.list && gifFavs.list.some((g) => g.slug === slug));
+
+async function setGifFav(gif, on) {
+  if (!gif || !gif.slug) return;
+  await loadGifFavs();
+  const before = gifFavs.list.slice();
+  gifFavs.list = on ? [gif, ...gifFavs.list.filter((g) => g.slug !== gif.slug)] : gifFavs.list.filter((g) => g.slug !== gif.slug);
+  gifFavs.changedAt = Date.now();
+  renderGifStars();
+  try {
+    if (on) await api('PUT', '/me/gifs/favorites', { gif });
+    else await api('DELETE', `/me/gifs/favorites/${encodeURIComponent(gif.slug)}`);
+  } catch (err) {
+    gifFavs.list = before;
+    renderGifStars();
+    toast(err.message);
+  }
+}
+
+// (Every star showing, as they are.)
+function renderGifStars() {
+  for (const b of document.querySelectorAll('.gif-star')) {
+    const on = isGifFav(b.dataset.slug);
+    b.setAttribute('aria-pressed', String(on));
+    b.title = on ? 'Remove from favorite GIFs' : 'Add to favorite GIFs';
+    b.setAttribute('aria-label', b.title);
+  }
+}
+
+function gifStar(gif) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'gif-star';
+  b.dataset.slug = gif.slug;
+  b.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>';
+  b.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setGifFav(gif, !isGifFav(gif.slug));
+  });
+  const on = isGifFav(gif.slug);
+  b.setAttribute('aria-pressed', String(on));
+  b.title = on ? 'Remove from favorite GIFs' : 'Add to favorite GIFs';
+  b.setAttribute('aria-label', b.title);
+  if (gifFavs.list === null) loadGifFavs().then(renderGifStars); // (not asked for yet: now)
+  return b;
+}
+
+async function showGifFavs() {
+  gifs.token++;
+  gifs.q = '';
+  gifs.more = false;
+  gifs.loading = false;
+  const token = gifs.token;
+  el.gifCols.replaceChildren();
+  el.gifGrid.scrollTop = 0;
+  el.gifStatus.textContent = 'Loading';
+  const list = await loadGifFavs(true);
+  if (token !== gifs.token) return;
+  for (const g of list) el.gifCols.append(gifPickTile(g, ''));
+  el.gifStatus.textContent = list.length ? '' : 'No favorites yet. Star a GIF (here, or one in a conversation) to keep it here.';
+}
+
+// Your other devices changed them (or this one did): the stars, and the picker's Favorites if it's
+// showing (not this one's own change: one just let go of stays, to be starred again).
+function onGifFavorites() {
+  const mine = Date.now() - gifFavs.changedAt < 4000;
+  loadGifFavs(true).then(() => {
+    renderGifStars();
+    if (!mine && !el.gifPanel.hidden && gifs.tab === 'favorites' && !el.gifSearch.value.trim()) showGifFavs();
+  });
 }
 
 function closeGifPanel() {
@@ -7136,7 +7243,7 @@ async function loadGifs(q, fresh) {
     if (token !== gifs.token) return;
     gifs.page = page;
     gifs.more = Boolean(data.data.has_next);
-    for (const item of data.data.data) el.gifCols.append(gifTile(item));
+    for (const item of data.data.data) el.gifCols.append(gifTile(item, q));
     el.gifStatus.textContent = el.gifCols.children.length ? '' : q ? `No GIFs found for "${q}".` : 'No GIFs right now.';
   } catch {
     if (token === gifs.token) el.gifStatus.textContent = "Couldn't reach KLIPY. Try again in a bit.";
@@ -7145,29 +7252,41 @@ async function loadGifs(q, fresh) {
   }
 }
 
-function gifTile(item) {
-  const { thumb } = gifSizes(item);
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = 'gif-item';
-  btn.title = item.title || 'GIF';
-  const img = document.createElement('img');
-  img.alt = item.title || 'GIF';
-  img.loading = 'lazy';
-  if (thumb.width && thumb.height) img.style.aspectRatio = `${thumb.width} / ${thumb.height}`;
-  if (KLIPY_LINK.test(thumb.url || '')) img.src = thumb.url;
-  btn.append(img);
-  btn.addEventListener('click', () => {
-    const q = gifs.q;
-    closeGifPanel();
-    sendGif(S.openDm, item, q, replyingTo(S.openDm));
-    stopReply();
-  });
-  return btn;
+// One of KLIPY's: as it's sent, with its smaller picture for the picker (kept with it, starred).
+function gifTile(item, q) {
+  const { thumb, send } = gifSizes(item);
+  return gifPickTile({ ...send, ...(KLIPY_LINK.test(thumb.url || '') ? { thumb: thumb.url, thumbWidth: thumb.width, thumbHeight: thumb.height } : {}) }, q);
 }
 
-async function sendGif(friendId, item, q, replyTo = null) {
-  const gif = gifSizes(item).send;
+// A GIF in the picker: clicked, sent; its star, kept (or let go of).
+function gifPickTile(gif, q) {
+  const tile = document.createElement('div');
+  tile.className = 'gif-item';
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'gif-pick';
+  btn.title = gif.title || 'GIF';
+  const img = document.createElement('img');
+  img.alt = gif.title || 'GIF';
+  img.loading = 'lazy';
+  const w = gif.thumbWidth || gif.width;
+  const h = gif.thumbHeight || gif.height;
+  if (w && h) img.style.aspectRatio = `${w} / ${h}`;
+  const src = [gif.thumb, gif.img, gif.poster].find((u) => KLIPY_LINK.test(u || ''));
+  if (src) img.src = src;
+  btn.append(img);
+  btn.addEventListener('click', () => {
+    closeGifPanel();
+    sendGif(S.openDm, gif, q, replyingTo(S.openDm));
+    stopReply();
+  });
+  tile.append(btn, gifStar(gif));
+  return tile;
+}
+
+// (`picked`: the GIF as it's sent (gifTile, or a favorite); its smaller picture stays here.)
+async function sendGif(friendId, picked, q, replyTo = null) {
+  const { thumb, thumbWidth, thumbHeight, ...gif } = picked;
   const dm = dmFor(friendId);
   if (dm.detached) await jumpToNewest(dm);
   const id = randomId();
@@ -7176,7 +7295,7 @@ async function sendGif(friendId, item, q, replyTo = null) {
   clearNewDivider(dm);
   scrollChat(dm.log);
   // Tell KLIPY it was shared: it tunes suggestions, and KLIPY asks for it. No personal details go with it.
-  fetch(klipyUrl(`share/${encodeURIComponent(item.slug)}`), {
+  fetch(klipyUrl(`share/${encodeURIComponent(gif.slug)}`), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ customer_id: S.clientId, q: q || '' }),
@@ -7185,7 +7304,7 @@ async function sendGif(friendId, item, q, replyTo = null) {
     const { message } = await postMessage(friendId, { id, gif, replyTo });
     appendMessage(dm, message);
   } catch (err) {
-    markSendFailed(li, err, () => sendGif(friendId, item, q, replyTo));
+    markSendFailed(li, err, () => sendGif(friendId, picked, q, replyTo));
   }
 }
 
@@ -7224,6 +7343,7 @@ function gifElement(g) {
   media.title = g.title || 'GIF';
   if (g.width && g.height) media.style.aspectRatio = `${g.width} / ${g.height}`;
   box.append(media);
+  if (g.slug) box.append(gifStar(g)); // (kept as a favorite, or let go of: on hover; or its menu)
   return box;
 }
 
@@ -23911,6 +24031,11 @@ async function init() {
   el.msgEdit.addEventListener('click', () => startEdit(msgMenuLi));
   el.replyCancel.addEventListener('click', () => { stopReply(); el.chatInput.focus(); });
   el.msgCopy.addEventListener('click', onMessageMenuCopy);
+  el.msgFav.addEventListener('click', () => {
+    const li = msgMenuLi;
+    closeMessageMenu();
+    if (li && li._gif) setGifFav(li._gif, !isGifFav(li._gif.slug));
+  });
   el.msgPin.addEventListener('click', () => {
     const li = msgMenuLi;
     closeMessageMenu();
@@ -24071,8 +24196,19 @@ async function init() {
   el.emojiBtn.addEventListener('click', () => openEmojiPicker(null));
   el.gifSearch.addEventListener('input', () => {
     clearTimeout(gifs.timer);
-    gifs.timer = setTimeout(() => loadGifs(el.gifSearch.value.trim(), true), 400); // wait until you pause typing
+    gifs.timer = setTimeout(() => {
+      const q = el.gifSearch.value.trim();
+      if (!q && gifs.tab === 'favorites') showGifFavs();
+      else loadGifs(q, true);
+    }, 400); // wait until you pause typing
   });
+  for (const [tab, name] of [[el.gifTabTrending, 'trending'], [el.gifTabFavorites, 'favorites']]) {
+    tab.addEventListener('click', () => {
+      clearTimeout(gifs.timer);
+      el.gifSearch.value = '';
+      showGifTab(name);
+    });
+  }
   el.gifGrid.addEventListener('scroll', () => {
     const g = el.gifGrid;
     if (g.scrollHeight - g.scrollTop - g.clientHeight < 200) loadGifs(gifs.q, false);

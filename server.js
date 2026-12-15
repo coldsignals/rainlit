@@ -2036,6 +2036,39 @@ function cleanGif(g) {
   return out;
 }
 
+// Favorite GIFs: yours (app.js loadGifFavs), kept here so they're on every device (each told when
+// they change). Each as it's sent (cleanGif: KLIPY's links only), with its smaller picture for the
+// picker if it has one. 300 at most.
+const GIF_FAVS_MAX = 300;
+api.get('/me/gifs/favorites', needUser, (req, res) => {
+  const rows = db.prepare('SELECT gif FROM gif_favorites WHERE user_id = ? ORDER BY created_at DESC, rowid DESC').all(req.user.id);
+  const gifs = [];
+  for (const r of rows) {
+    try { gifs.push(JSON.parse(r.gif)); } catch {}
+  }
+  res.json({ gifs, max: GIF_FAVS_MAX });
+});
+api.put('/me/gifs/favorites', needUser, (req, res) => {
+  const g = (req.body || {}).gif;
+  const gif = cleanGif(g);
+  if (!gif) return fail(res, 400, "That GIF didn't come through right. Try another.");
+  const size = (n) => (Number.isInteger(n) && n > 0 && n <= 4000 ? n : null);
+  const thumb = typeof g.thumb === 'string' && KLIPY_MEDIA.test(g.thumb) ? g.thumb : null;
+  const kept = { ...gif, ...(thumb ? { thumb, thumbWidth: size(g.thumbWidth), thumbHeight: size(g.thumbHeight) } : {}) };
+  const had = db.prepare('SELECT 1 FROM gif_favorites WHERE user_id = ? AND slug = ?').get(req.user.id, gif.slug);
+  const count = db.prepare('SELECT COUNT(*) n FROM gif_favorites WHERE user_id = ?').get(req.user.id).n;
+  if (!had && count >= GIF_FAVS_MAX) return fail(res, 409, `You have ${GIF_FAVS_MAX} favorite GIFs. Take one off to add another.`);
+  db.prepare(`INSERT INTO gif_favorites (user_id, slug, gif, created_at) VALUES (?, ?, ?, ?)
+    ON CONFLICT(user_id, slug) DO UPDATE SET gif = excluded.gif, created_at = excluded.created_at`).run(req.user.id, gif.slug, JSON.stringify(kept), Date.now());
+  realtime.sendToUser(req.user.id, { type: 'gif-favorites' });
+  res.json({ gif: kept });
+});
+api.delete('/me/gifs/favorites/:slug', needUser, (req, res) => {
+  db.prepare('DELETE FROM gif_favorites WHERE user_id = ? AND slug = ?').run(req.user.id, String(req.params.slug).slice(0, 200));
+  realtime.sendToUser(req.user.id, { type: 'gif-favorites' });
+  res.json({ ok: true });
+});
+
 // A video's still (what shows before it plays), from the app of whoever sent it, which makes it
 // from the file as it goes (or later, from the video: public/app.js, stillLater). Once, and only
 // theirs. Kept where a photo's smaller copy is (lib/dms.js), and gone with the video. Everyone

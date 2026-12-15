@@ -36,6 +36,7 @@
       <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
       <symbol id="i-flip-cam" viewBox="0 0 24 24"><path d="M11 19H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/><path d="M13 5h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5"/><circle cx="12" cy="12" r="3"/><path d="m18 22-3-3 3-3"/><path d="m6 2 3 3-3 3"/></symbol>
       <symbol id="i-popout" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="m20 4-8 8"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></symbol>
+      <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></symbol>
       <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 3h6"/><path d="M10 3v5l-3 4h10l-3-4V3"/><path d="M12 12v9"/></symbol>
       <symbol id="i-expand" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
       <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol>
@@ -624,6 +625,10 @@
           <div id="typing" class="typing" aria-live="polite"></div>
           <div id="gif-panel" class="gif-panel" role="dialog" aria-label="GIFs" hidden>
             <input id="gif-search" class="gif-search" type="search" placeholder="Search KLIPY" aria-label="Search KLIPY" autocomplete="off" />
+            <div class="gif-tabs" role="tablist" aria-label="Which GIFs">
+              <button id="gif-tab-trending" class="gif-tab" type="button" role="tab" aria-selected="true">Trending</button>
+              <button id="gif-tab-favorites" class="gif-tab" type="button" role="tab" aria-selected="false"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>Favorites</button>
+            </div>
             <div id="gif-grid" class="gif-grid"><div id="gif-cols" class="gif-cols"></div></div>
             <p id="gif-status" class="gif-status" role="status"></p>
             <p class="gif-credit">Powered by KLIPY</p>
@@ -707,6 +712,7 @@
     <button id="msg-reply" type="button" role="menuitem">Reply</button>
     <button id="msg-edit" type="button" role="menuitem">Edit</button>
     <button id="msg-save" type="button" role="menuitem">Save</button>
+    <button id="msg-fav" type="button" role="menuitem">Add to favorite GIFs</button>
     <button id="msg-open" type="button" role="menuitem">Open in browser</button>
     <button id="msg-copy" type="button" role="menuitem">Copy text</button>
     <button id="msg-pin" type="button" role="menuitem">Pin message</button>

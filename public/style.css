@@ -2365,13 +2365,14 @@ body:not(.compact-chat) .chat-log li.mentioned[data-author] { padding-left: 64px
 .gif-grid { flex: 1; min-height: 0; overflow-y: auto; }
 .gif-cols { columns: 2; column-gap: 6px; }
 .gif-item {
-  display: block; width: 100%;
+  position: relative; display: block; width: 100%;
   margin: 0 0 6px; padding: 0;
   background: var(--deep); border: 0; border-radius: 8px;
   overflow: hidden; break-inside: avoid;
 }
-.gif-item img { display: block; width: 100%; height: auto; }
-.gif-item:hover, .gif-item:focus-visible { outline: 2px solid var(--lamp); outline-offset: -2px; }
+.gif-pick { display: block; width: 100%; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+.gif-pick img { display: block; width: 100%; height: auto; }
+.gif-item:hover, .gif-item:focus-within { outline: 2px solid var(--lamp); outline-offset: -2px; }
 .gif-status { margin: 0; color: var(--mist); font-size: 13px; text-align: center; }
 .gif-status:empty { display: none; }
 .gif-credit { margin: 0; color: var(--mist); font-size: 11px; font-weight: 700; letter-spacing: 0.03em; text-align: right; }
@@ -4501,3 +4502,31 @@ button.perk-tag:hover { filter: brightness(1.08); }
 .lightbox-step.prev { left: 12px; }
 .lightbox-step.next { right: 12px; }
 .lightbox-step[hidden] { display: none; }
+
+/* The GIF picker's Trending and Favorites (app.js showGifTab), and the star on a GIF (in the picker,
+   or on one in a conversation, as it's hovered): yours kept, or let go of. Starred, it's filled. */
+.gif-tabs { display: flex; gap: 6px; }
+.gif-tab {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px;
+  border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--mist);
+  font: inherit; font-size: 13px; font-weight: 650; cursor: pointer;
+}
+.gif-tab[aria-selected="true"] { background: var(--line); color: var(--text); }
+.gif-tab .icon { width: 14px; height: 14px; }
+.gif-msg { position: relative; }
+.gif-star {
+  position: absolute; top: 6px; right: 6px; z-index: 1;
+  width: 30px; height: 30px; display: grid; place-items: center; padding: 0;
+  border: 0; border-radius: 50%; background: rgba(8, 11, 18, 0.72); color: #fff; cursor: pointer;
+  opacity: 0; transition: opacity 0.12s;
+}
+.gif-star .icon { width: 17px; height: 17px; }
+.gif-star:hover { background: rgba(32, 41, 58, 0.95); }
+.gif-star[aria-pressed="true"] { color: #f5c518; }
+.gif-star[aria-pressed="true"] .icon { fill: currentColor; }
+.gif-item:hover .gif-star, .gif-msg:hover .gif-star, .gif-star:focus-visible { opacity: 1; }
+/* (A phone has no hover: the picker's always show; one in a conversation, its menu instead.) */
+@media (hover: none) {
+  .gif-item .gif-star { opacity: 1; }
+  .gif-msg .gif-star { display: none; }
+}
