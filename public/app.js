@@ -172,7 +172,7 @@ for (const id of [
   'chat-log', 'chat-form', 'chat-input', 'chat-mirror', 'chat-count', 'gif-btn', 'gif-panel', 'gif-search', 'gif-tab-trending', 'gif-tab-favorites', 'gif-grid', 'gif-cols', 'gif-status', 'attach-btn', 'attach-tray', 'file-input', 'file-tpl', 'drop-overlay', 'drop-text',
   'mic-btn', 'deafen-btn', 'cam-btn', 'flip-btn', 'route-btn', 'screen-btn', 'screen-switch-btn', 'leave-btn', 'toast', 'rain', 'rain-input', 'weather-name', 'rain-note', 'rain-calls-input',
   'theme-list', 'theme-extras-box', 'theme-extras-title', 'theme-extras', 'theme-try', 'theme-try-text', 'theme-try-btn',
-  'settings', 'settings-nav', 'ui-scale', 'mic-select', 'mic-hint', 'cam-select', 'speaker-field', 'speaker-select', 'share-quality', 'volume-input', 'volume-value', 'volume-hint', 'duck-field', 'duck-input', 'duck-status', 'noise-select', 'noise-hint', 'noise-strength-field', 'noise-strength', 'noise-strength-value', 'echo-input', 'gain-input', 'ptt-input', 'ptt-details', 'ptt-key-btn', 'ptt-hint', 'sounds-input', 'previews-input', 'msg-previews', 'tts-select', 'tts-volume', 'tts-volume-value', 'tts-test-btn', 'tts-problem', 'tts-problem-text', 'tts-settings-btn', 'tts-away-field', 'tts-away-input', 'clicks-input', 'hp-autoplay-input', 'embeds-input', 'compact-input', 'stats-input', 'relay-field', 'relay-input', 'trace-input', 'stream-stats', 'stream-audio', 'stream-mute', 'stream-volume', 'stream-volume-value', 'app-note', 'push-note', 'get-apps', 'server-name', 'server-switch', 'server-switch-btn', 'server-note', 'server-host', 'server-change-btn', 'server-dialog', 'server-form', 'server-input', 'server-error', 'server-connect-btn', 'server-default-btn', 'rail', 'rail-home', 'rail-spaces', 'rail-add', 'rail-tip', 'events-btn', 'events-now', 'events-count', 'events', 'events-title', 'events-new', 'events-free', 'events-list', 'events-none', 'events-tab-coming', 'events-tab-past', 'event-repeats', 'event-scope', 'event-scope-q', 'event-scope-one', 'event-scope-all', 'event-edit', 'event-edit-form', 'event-edit-title', 'event-name', 'event-day', 'event-start', 'event-end', 'event-free', 'free-week-prev', 'free-week-label', 'free-week-next', 'free-week', 'free-week-note', 'event-where', 'event-place-field', 'event-place', 'event-about', 'event-error', 'event-delete', 'event-save', 'free-times', 'free-times-form', 'free-edit', 'free-tz', 'free-clear', 'free-save', 'free-times-btn', 'event-bar', 'event-bar-title', 'event-bar-sub', 'event-bar-join', 'event-bar-x', 'space-head', 'space-title', 'home-side', 'space-side', 'add-channel-btn', 'channel-list', 'voice-section', 'add-voice-btn', 'voice-list', 'voice-alone', 'voice-alone-text', 'voice-stay', 'voice-panel', 'voice-panel-status', 'voice-panel-name', 'voice-panel-where', 'voice-hear', 'voice-view', 'voice-back', 'voice-title', 'voice-sub', 'voice-video-only', 'voice-grid', 'voice-stats', 'voice-audio', 'space-menu', 'sm-invite', 'sm-members', 'sm-settings', 'sm-notify', 'sm-leave', 'mention-pick', 'space-new', 'space-create-form', 'space-create-name', 'space-join-form', 'space-join-code', 'space-import-form', 'space-import-link', 'space-import-preview', 'space-import-btn', 'space-new-error', 'space-invite', 'space-invite-name', 'space-invite-link', 'space-invite-copy', 'space-members', 'space-member-list', 'space-settings', 'space-tabs', 'space-general', 'space-roles', 'space-channels', 'space-moderation', 'mod-dialog', 'mod-form', 'mod-title', 'mod-text', 'mod-length-field', 'mod-length', 'mod-purge-field', 'mod-purge', 'mod-reason', 'mod-error', 'mod-confirm', 'space-rename-form', 'space-rename-input', 'space-pic', 'space-pic-btn', 'space-pic-remove', 'space-pic-input', 'space-channel-admin', 'space-danger', 'space-delete-btn', 'space-settings-error', 'flag-list', 'evidence-list', 'announce-form', 'announce-title', 'announce-body', 'announce-link', 'announce-change', 'announce-date', 'announce-soon', 'announce-error', 'announce-list',
+  'settings', 'settings-nav', 'ui-scale', 'mic-select', 'mic-hint', 'cam-select', 'speaker-field', 'speaker-select', 'share-quality', 'volume-input', 'volume-value', 'volume-hint', 'duck-field', 'duck-input', 'duck-status', 'noise-select', 'noise-hint', 'noise-strength-field', 'noise-strength', 'noise-strength-value', 'echo-input', 'gain-input', 'ptt-input', 'ptt-details', 'ptt-key-btn', 'ptt-hint', 'sounds-input', 'previews-input', 'msg-previews', 'tts-select', 'tts-voice-field', 'tts-voice', 'tts-voice-btn', 'tts-voice-hint', 'tts-volume', 'tts-volume-value', 'tts-test-btn', 'tts-problem', 'tts-problem-text', 'tts-settings-btn', 'tts-away-field', 'tts-away-input', 'clicks-input', 'hp-autoplay-input', 'embeds-input', 'compact-input', 'stats-input', 'relay-field', 'relay-input', 'trace-input', 'stream-stats', 'stream-audio', 'stream-mute', 'stream-volume', 'stream-volume-value', 'app-note', 'push-note', 'get-apps', 'server-name', 'server-switch', 'server-switch-btn', 'server-note', 'server-host', 'server-change-btn', 'server-dialog', 'server-form', 'server-input', 'server-error', 'server-connect-btn', 'server-default-btn', 'rail', 'rail-home', 'rail-spaces', 'rail-add', 'rail-tip', 'events-btn', 'events-now', 'events-count', 'events', 'events-title', 'events-new', 'events-free', 'events-list', 'events-none', 'events-tab-coming', 'events-tab-past', 'event-repeats', 'event-scope', 'event-scope-q', 'event-scope-one', 'event-scope-all', 'event-edit', 'event-edit-form', 'event-edit-title', 'event-name', 'event-day', 'event-start', 'event-end', 'event-free', 'free-week-prev', 'free-week-label', 'free-week-next', 'free-week', 'free-week-note', 'event-where', 'event-place-field', 'event-place', 'event-about', 'event-error', 'event-delete', 'event-save', 'free-times', 'free-times-form', 'free-edit', 'free-tz', 'free-clear', 'free-save', 'free-times-btn', 'event-bar', 'event-bar-title', 'event-bar-sub', 'event-bar-join', 'event-bar-x', 'space-head', 'space-title', 'home-side', 'space-side', 'add-channel-btn', 'channel-list', 'voice-section', 'add-voice-btn', 'voice-list', 'voice-alone', 'voice-alone-text', 'voice-stay', 'voice-panel', 'voice-panel-status', 'voice-panel-name', 'voice-panel-where', 'voice-hear', 'voice-view', 'voice-back', 'voice-title', 'voice-sub', 'voice-video-only', 'voice-grid', 'voice-stats', 'voice-audio', 'space-menu', 'sm-invite', 'sm-members', 'sm-settings', 'sm-notify', 'sm-leave', 'mention-pick', 'space-new', 'space-create-form', 'space-create-name', 'space-join-form', 'space-join-code', 'space-import-form', 'space-import-link', 'space-import-preview', 'space-import-btn', 'space-new-error', 'space-invite', 'space-invite-name', 'space-invite-link', 'space-invite-copy', 'space-members', 'space-member-list', 'space-settings', 'space-tabs', 'space-general', 'space-roles', 'space-channels', 'space-moderation', 'mod-dialog', 'mod-form', 'mod-title', 'mod-text', 'mod-length-field', 'mod-length', 'mod-purge-field', 'mod-purge', 'mod-reason', 'mod-error', 'mod-confirm', 'space-rename-form', 'space-rename-input', 'space-pic', 'space-pic-btn', 'space-pic-remove', 'space-pic-input', 'space-channel-admin', 'space-danger', 'space-delete-btn', 'space-settings-error', 'flag-list', 'evidence-list', 'announce-form', 'announce-title', 'announce-body', 'announce-link', 'announce-change', 'announce-date', 'announce-soon', 'announce-error', 'announce-list',
   'announce-dialog', 'announce-from', 'announce-heading', 'announce-starts', 'announce-text', 'announce-read', 'announce-count', 'whats-new', 'whats-new-body', 'whats-new-more', 'whats-new-btn', 'age-gate', 'age-gate-title', 'age-gate-text', 'age-gate-yes', 'age-gate-no', 'age-gate-hint', 'age-dialog', 'age-dialog-title', 'age-dialog-text', 'space-join', 'space-join-icon', 'space-join-name', 'space-join-count', 'space-join-btn', 'space-join-error', 'call-sounds-input', 'conn-info', 'remote-audio',
   'summary', 'summary-title', 'summary-duration', 'summary-duration-label', 'summary-detail', 'summary-log',
   'lightbox', 'lightbox-img', 'lightbox-name', 'lightbox-save', 'lightbox-close', 'lightbox-prev', 'lightbox-next',
@@ -329,6 +329,7 @@ const S = {
   tts: ['open', 'all', 'off'].includes(store.get('tts', 'open')) ? store.get('tts', 'open') : 'open', // /tts messages read aloud: where
   ttsVolume: Math.min(100, Math.max(10, Number(store.get('ttsVolume', '100')) || 100)), // ...and how loud, in percent
   ttsAway: store.get('ttsAway', 'off') === 'on', // ...and with the Android app in the background or closed (Speaker.java)
+  ttsVoice: String(store.get('ttsVoice', '') || ''), // ...and in which of this device's voices ('': the best that runs here: ttsVoice)
   clickSounds: store.get('clickSounds', 'on') !== 'off',
   soundStyle: store.get('soundStyle', 'rainlit') === 'classic' ? 'classic' : 'rainlit', // (see SOUND_STYLES)
   embeds: store.get('embeds', 'on') !== 'off', // link previews
@@ -7610,6 +7611,74 @@ function sendTtsAway() {
   ANDROID.setTtsAway({ on: ttsAwayOn(), volume: S.ttsVolume / 100 }).catch(() => {});
 }
 
+// ----- The voice it's read in (Settings) -----
+// This device's: its browser's voices (in the desktop app, Windows' own; Chrome and Edge add online
+// ones). Automatic: the best one that runs on this device (one in the language Rainlit's in here first,
+// a natural one before a robotic one). An online voice sends what it reads to its maker (Google,
+// Microsoft) to be spoken: listed (your language's), and said so, but used only if it's picked. The
+// Android app reads with the phone's own text-to-speech, whose voice is picked in the phone's settings
+// (opened from here, the app 1.6.0 on).
+const synthVoices = () => ('speechSynthesis' in window ? speechSynthesis.getVoices() : []);
+const langOf = (v) => String((v && v.lang) || '').toLowerCase().replace('_', '-');
+const myLang = () => String(navigator.language || 'en-US').toLowerCase();
+function voiceScore(v) {
+  const want = myLang();
+  const lang = langOf(v);
+  let s = lang === want ? 100 : lang.split('-')[0] === want.split('-')[0] ? 60 : 0;
+  if (/natural|neural|enhanced|premium/i.test(v.name)) s += 30;
+  if (v.default) s += 5;
+  return s;
+}
+function bestVoice() {
+  let best = null;
+  for (const v of synthVoices()) if (v.localService && (!best || voiceScore(v) > voiceScore(best))) best = v;
+  return best;
+}
+function ttsVoice() {
+  return (S.ttsVoice && synthVoices().find((v) => v.voiceURI === S.ttsVoice)) || bestVoice();
+}
+const ttsSettingsCan = () => Boolean(ANDROID && S.androidApp && S.androidApp.mine && !newerVersion('1.6.0', S.androidApp.mine));
+const ttsSample = () => `${(S.me && S.me.displayName) || 'Someone'} said: this is how a message read aloud sounds.`;
+function renderTtsVoices() {
+  el.ttsVoiceField.hidden = !ANDROID && !('speechSynthesis' in window);
+  if (ANDROID) {
+    el.ttsVoice.hidden = true;
+    el.ttsVoiceBtn.hidden = !ttsSettingsCan();
+    el.ttsVoiceHint.textContent = ttsSettingsCan()
+      ? "Your phone's own voice. Change voice opens your phone's text-to-speech settings, to pick another (and the app that speaks)."
+      : "Your phone's own voice: pick another in your phone's settings, under Text-to-speech output.";
+    return;
+  }
+  el.ttsVoice.hidden = false;
+  el.ttsVoiceBtn.hidden = true;
+  const voices = synthVoices();
+  const want = myLang().split('-')[0];
+  const byScore = (a, b) => voiceScore(b) - voiceScore(a) || a.name.localeCompare(b.name);
+  const local = voices.filter((v) => v.localService).sort(byScore);
+  const online = voices.filter((v) => !v.localService && (langOf(v).split('-')[0] === want || v.voiceURI === S.ttsVoice)).sort(byScore);
+  const auto = bestVoice();
+  const opt = (value, text) => Object.assign(document.createElement('option'), { value, textContent: text });
+  const group = (label, list) => {
+    const g = document.createElement('optgroup');
+    g.label = label;
+    g.append(...list.map((v) => opt(v.voiceURI, v.name)));
+    return g;
+  };
+  el.ttsVoice.replaceChildren(
+    opt('', auto ? `Automatic (${auto.name})` : 'Automatic'),
+    ...(local.length ? [group('On this device', local)] : []),
+    ...(online.length ? [group('Online (what it reads is sent to Google or Microsoft)', online)] : []),
+  );
+  el.ttsVoice.value = S.ttsVoice && voices.some((v) => v.voiceURI === S.ttsVoice) ? S.ttsVoice : '';
+  el.ttsVoiceHint.textContent = online.length
+    ? 'The voices this device has. Automatic picks the best one that runs on it. An online voice sends what it reads to Google or Microsoft, to be spoken there.'
+    : 'The voices this device has. Automatic picks the best one that runs on it.';
+}
+// (A browser's list comes a moment after it's first asked for.)
+if ('speechSynthesis' in window && speechSynthesis.addEventListener) {
+  speechSynthesis.addEventListener('voiceschanged', () => { if (el.settings && el.settings.open) renderTtsVoices(); });
+}
+
 // `check`: for Settings' Test, how it went (the Android app 1.6.0 on: { ok, why }, ok false when
 // nothing was said; otherwise nothing to go by).
 function speak(text, { check = false } = {}) {
@@ -7620,6 +7689,11 @@ function speak(text, { check = false } = {}) {
     const u = new SpeechSynthesisUtterance(text);
     u.rate = 1.05;
     u.volume = volume;
+    const voice = ttsVoice();
+    if (voice) {
+      u.voice = voice;
+      u.lang = voice.lang;
+    }
     speechSynthesis.speak(u);
   } catch {}
 }
@@ -11238,6 +11312,7 @@ async function fillDeviceLists() {
   el.ttsAwayField.hidden = !ttsAwayCan();
   el.ttsAwayInput.checked = S.ttsAway;
   el.ttsVolumeValue.textContent = `${S.ttsVolume}%`;
+  renderTtsVoices();
   el.clicksInput.checked = S.clickSounds;
   el.embedsInput.checked = S.embeds;
   el.compactInput.checked = S.compactChat;
@@ -25102,7 +25177,7 @@ async function init() {
   el.ttsTestBtn.addEventListener('click', async () => {
     stopSpeaking();
     el.ttsProblem.hidden = true;
-    const r = await speak(`${(S.me && S.me.displayName) || 'Someone'} said: this is how a message read aloud sounds.`, { check: true });
+    const r = await speak(ttsSample(), { check: true });
     if (!r || r.ok !== false) return;
     trace('tts-test', { why: r.why || '', engine: r.engine || '' });
     el.ttsProblemText.textContent = r.why === 'engine'
@@ -25111,6 +25186,16 @@ async function init() {
     el.ttsProblem.hidden = false;
   });
   el.ttsSettingsBtn.addEventListener('click', () => {
+    if (ANDROID) ANDROID.openTtsSettings().catch(() => toast("Couldn't open your phone's settings. Look for Text-to-speech output there."));
+  });
+  // (A voice picked: heard at once, as it'll read.)
+  el.ttsVoice.addEventListener('change', () => {
+    S.ttsVoice = el.ttsVoice.value;
+    store.set('ttsVoice', S.ttsVoice);
+    stopSpeaking();
+    speak(ttsSample());
+  });
+  el.ttsVoiceBtn.addEventListener('click', () => {
     if (ANDROID) ANDROID.openTtsSettings().catch(() => toast("Couldn't open your phone's settings. Look for Text-to-speech output there."));
   });
   el.soundsInput.addEventListener('change', () => {

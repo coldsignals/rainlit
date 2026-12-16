@@ -4452,6 +4452,7 @@ button.perk-tag:hover { filter: brightness(1.08); }
   font-size: 13px; line-height: 1.4;
 }
 .tts-problem[hidden] { display: none; }
+#tts-voice { flex: 1; min-width: 0; }
 
 /* Hide camera (app.js hidePeerCam, hideVoiceCam): its button over their camera, at the stage's top
    left (the rest are at its top right), and on a camera's tile; hidden, Show camera on their card
