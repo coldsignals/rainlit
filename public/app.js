@@ -2036,8 +2036,19 @@ function connectSocket() {
   const ws = new WebSocket(SERVER.replace(/^http/, 'ws') + '/ws');
   S.ws = ws;
   if (S.inCall && !S.peer && !S.call) setStatus('Connecting to server');
+  // Not open after a while: given up on, and another tried. One started as a phone switches networks
+  // (its Wi-Fi to its mobile data, say) can wait two minutes on the network that's gone, while one
+  // started again goes at once; and a call that's dropped can't be rebuilt till this is back
+  // (2026-12-16: a phone locked in a call, out two minutes at a time). A bit longer each time.
+  const wait = 10_000 + 5_000 * Math.min(Math.max(0, (S.wsRetry || 0) - 1), 4); // (S.wsRetry: 1 for the first try after one's lost)
+  const opening = setTimeout(() => {
+    if (S.ws !== ws || ws.readyState !== WebSocket.CONNECTING) return;
+    trace('ws-slow', { waitedS: wait / 1000 });
+    socketLost(ws, 'slow');
+  }, wait);
 
   ws.onopen = () => {
+    clearTimeout(opening);
     ws.opened = true;
     ws.openedAt = Date.now();
     S.wsRetry = 0;
@@ -2087,7 +2098,7 @@ function sendCallJoin() {
   });
 }
 
-function socketLost(ws) {
+function socketLost(ws, why = '') {
   if (S.ws !== ws) return;
   dewTick(); // (dew collected up to now, and not after)
   ws.onclose = ws.onmessage = ws.onopen = null;
@@ -2097,8 +2108,9 @@ function socketLost(ws) {
   if (!S.me) return;
   if (!S.wsDownSince) S.wsDownSince = Date.now();
   if (S.inCall && (!S.conn || S.conn.pc.connectionState !== 'connected')) setStatus('Reconnecting');
-  // Refused outright rather than dropped: maybe you've been signed out.
-  if (!ws.opened) checkSignedIn();
+  // Refused outright rather than dropped: maybe you've been signed out. (Not one given up on as slow
+  // to open: that's the network.)
+  if (!ws.opened && why !== 'slow') checkSignedIn();
   const delay = Math.min(5000, 500 * 2 ** S.wsRetry++);
   S.wsTimer = setTimeout(connectSocket, delay);
 }
@@ -23188,7 +23200,7 @@ S.trace = store.get('callTrace', 'off') === 'on';
 const traceQueue = [];
 try { traceQueue.push(...JSON.parse(store.get('traceQueue', '[]'))); } catch {}
 // (Saved at once: the page may not get another chance.)
-const TRACE_NOW = new Set(['ws-close', 'ws-quiet', 'pc-state', 'page-hidden', 'page-freeze', 'pagehide', 'app-hidden', 'app-start', 'call-end', 'offline']);
+const TRACE_NOW = new Set(['ws-close', 'ws-quiet', 'ws-slow', 'pc-state', 'page-hidden', 'page-freeze', 'pagehide', 'app-hidden', 'app-start', 'call-end', 'offline']);
 const TRACED_MSGS = new Set(['joined', 'call-started', 'peer-joined', 'peer-away', 'peer-back', 'peer-moved', 'peer-left', 'call-ended', 'replaced', 'error']);
 
 // A note about the call with friendId: the one you're in, unless it's about one you were in.
@@ -25176,7 +25188,10 @@ async function init() {
   });
   window.addEventListener('online', () => {
     trace('online');
-    if (S.me && !S.ws) { S.wsRetry = 0; connectSocket(); }
+    if (!S.me) return;
+    // (One still trying to open, started on the network that went: given up on, for one on this.)
+    if (S.ws && S.ws.readyState === WebSocket.CONNECTING) socketLost(S.ws, 'slow');
+    if (!S.ws) { S.wsRetry = 0; connectSocket(); }
   });
   document.addEventListener('freeze', () => {
     trace('page-freeze'); // (for the call debug log)
