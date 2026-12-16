@@ -7651,6 +7651,8 @@ function renderTtsVoices() {
   }
   el.ttsVoice.hidden = false;
   el.ttsVoiceBtn.hidden = true;
+  // (The natural voice, if this computer can run it: known after a moment, then shown.)
+  if (kokoro.canNow === undefined) kokoroCan().then(() => { if (el.settings && el.settings.open) renderTtsVoices(); });
   const voices = synthVoices();
   const want = myLang().split('-')[0];
   const byScore = (a, b) => voiceScore(b) - voiceScore(a) || a.name.localeCompare(b.name);
@@ -7664,13 +7666,17 @@ function renderTtsVoices() {
     g.append(...list.map((v) => opt(v.voiceURI, v.name)));
     return g;
   };
+  const natural = document.createElement('optgroup');
+  natural.label = 'Natural (runs on this computer: 310 MB, downloaded once)';
+  natural.append(...KOKORO_VOICES.map(([id, name, who]) => opt(`kokoro:${id}`, `${name} (${who})`)));
   el.ttsVoice.replaceChildren(
     opt('', auto ? `Automatic (${auto.name})` : 'Automatic'),
+    ...(kokoro.canNow ? [natural] : []),
     ...(local.length ? [group('On this device', local)] : []),
     ...(online.length ? [group('Online (what it reads is sent to Google or Microsoft)', online)] : []),
   );
-  el.ttsVoice.value = S.ttsVoice && voices.some((v) => v.voiceURI === S.ttsVoice) ? S.ttsVoice : '';
-  el.ttsVoiceHint.textContent = online.length
+  el.ttsVoice.value = kokoroVoice() ? (kokoro.canNow ? S.ttsVoice : '') : S.ttsVoice && voices.some((v) => v.voiceURI === S.ttsVoice) ? S.ttsVoice : '';
+  el.ttsVoiceHint.textContent = kokoroVoice() && kokoro.canNow ? kokoroNote() : online.length
     ? 'The voices this device has. Automatic picks the best one that runs on it. An online voice sends what it reads to Google or Microsoft, to be spoken there.'
     : 'The voices this device has. Automatic picks the best one that runs on it.';
 }
@@ -7679,16 +7685,152 @@ if ('speechSynthesis' in window && speechSynthesis.addEventListener) {
   speechSynthesis.addEventListener('voiceschanged', () => { if (el.settings && el.settings.open) renderTtsVoices(); });
 }
 
+// ----- The natural voice (Kokoro), on a computer's graphics card -----
+// Heart or Michael, picked in Settings: read on this computer (public/kokoro-worker.js), its 310 MB
+// fetched from Rainlit the first time (lib/kokoro.js), then kept by the browser. Only where the browser
+// can use the graphics card (WebGPU), and not on a phone: on the processor it takes about twice as long
+// as it speaks (measured 2026-12-16). Till it's ready, and if it can't start, the device's own voice
+// reads. Played through the speaker picked in Settings, at /tts's volume, one after another.
+const KOKORO_VOICES = [['af_heart', 'Heart', 'female'], ['am_michael', 'Michael', 'male']];
+const kokoro = { can: null, canNow: undefined, worker: null, ready: false, loading: false, progress: 0, failed: '', sample: false,
+  nextId: 1, cancelBefore: 0, texts: new Map(), ctx: null, gain: null, sinkId: null, endsAt: 0, sources: new Set() };
+const kokoroVoice = () => (String(S.ttsVoice || '').startsWith('kokoro:') ? S.ttsVoice.slice(7) : '');
+function kokoroCan() {
+  if (!kokoro.can) {
+    kokoro.can = (async () => {
+      if (ANDROID || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || !navigator.gpu || typeof Worker !== 'function') return false;
+      try {
+        const a = await navigator.gpu.requestAdapter();
+        return Boolean(a && !a.isFallbackAdapter && !(a.info && a.info.isFallbackAdapter)); // (not a stand-in on the processor)
+      } catch {
+        return false;
+      }
+    })().then((ok) => (kokoro.canNow = ok));
+  }
+  return kokoro.can;
+}
+function kokoroStart() {
+  if (kokoro.worker || kokoro.failed || !S.me) return;
+  kokoro.loading = true;
+  kokoro.progress = 0;
+  kokoro.worker = new Worker('/kokoro-worker.js', { type: 'module' });
+  kokoro.worker.onmessage = (e) => onKokoro(e.data || {});
+  kokoro.worker.onerror = (e) => kokoroFailed((e && e.message) || 'it stopped');
+  kokoro.worker.postMessage({ type: 'load' });
+  trace('kokoro-load', {});
+  renderKokoroNote();
+}
+function onKokoro(m) {
+  if (m.type === 'progress') {
+    kokoro.progress = m.total ? m.loaded / m.total : 0;
+    return renderKokoroNote();
+  }
+  if (m.type === 'ready') {
+    kokoro.ready = true;
+    kokoro.loading = false;
+    trace('kokoro-ready', {});
+    renderKokoroNote();
+    if (kokoro.sample) {
+      kokoro.sample = false;
+      speak(ttsSample());
+    }
+    return;
+  }
+  if (m.type === 'failed') return kokoroFailed(m.why);
+  if (m.type === 'said') {
+    if (m.id >= kokoro.cancelBefore) kokoroPlay(m.audio, m.rate);
+    return;
+  }
+  if (m.type === 'done') return kokoro.texts.delete(m.id);
+  if (m.type === 'error') {
+    // (This one couldn't be read so: the device's own voice reads it.)
+    const text = kokoro.texts.get(m.id);
+    kokoro.texts.delete(m.id);
+    trace('kokoro-error', { why: String(m.why || '').slice(0, 80) });
+    if (text && m.id >= kokoro.cancelBefore) deviceSpeak(text);
+  }
+}
+function kokoroFailed(why) {
+  kokoro.failed = String(why || 'it stopped').slice(0, 120);
+  kokoro.loading = false;
+  kokoro.ready = false;
+  kokoro.sample = false;
+  trace('kokoro-failed', { why: kokoro.failed.slice(0, 80) });
+  try { if (kokoro.worker) kokoro.worker.terminate(); } catch {}
+  kokoro.worker = null;
+  // (What was waiting to be read: the device's own voice.)
+  for (const [id, text] of kokoro.texts) if (id >= kokoro.cancelBefore) deviceSpeak(text);
+  kokoro.texts.clear();
+  renderKokoroNote();
+}
+function kokoroSay(text) {
+  const id = kokoro.nextId++;
+  kokoro.texts.set(id, text);
+  kokoro.worker.postMessage({ type: 'say', id, text, voice: kokoroVoice() });
+}
+function kokoroPlay(audio, rate) {
+  if (!kokoro.ctx) {
+    kokoro.ctx = new AudioContext();
+    kokoro.gain = kokoro.ctx.createGain();
+    kokoro.gain.connect(kokoro.ctx.destination);
+  }
+  const ctx = kokoro.ctx;
+  if (kokoro.sinkId !== (S.devices.speaker || '')) {
+    kokoro.sinkId = S.devices.speaker || '';
+    toSpeaker(ctx);
+  }
+  ctx.resume().catch(() => {});
+  kokoro.gain.gain.value = S.ttsVolume / 100;
+  const buf = ctx.createBuffer(1, audio.length, rate);
+  buf.copyToChannel(audio, 0);
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  src.connect(kokoro.gain);
+  const at = Math.max(ctx.currentTime + 0.05, kokoro.endsAt);
+  src.start(at);
+  kokoro.endsAt = at + buf.duration;
+  kokoro.sources.add(src);
+  src.onended = () => kokoro.sources.delete(src);
+}
+function kokoroStop() {
+  kokoro.cancelBefore = kokoro.nextId;
+  kokoro.texts.clear();
+  if (kokoro.worker) kokoro.worker.postMessage({ type: 'cancel', before: kokoro.cancelBefore });
+  for (const src of kokoro.sources) try { src.stop(); } catch {}
+  kokoro.sources.clear();
+  kokoro.endsAt = 0;
+}
+// (Settings: how it's getting on, under the list.)
+function kokoroNote() {
+  if (kokoro.failed) return `The natural voice couldn't start on this computer (${kokoro.failed}), so this device's own voice reads for now. Pick it again to try again.`;
+  if (kokoro.ready) return 'The natural voice reads on this computer, so what it reads goes nowhere.';
+  if (kokoro.loading) return kokoro.progress > 0 ? `Getting the natural voice ready: ${Math.round(kokoro.progress * 100)}% of 310 MB (just this once).` : 'Getting the natural voice ready (310 MB, just this once)…';
+  return 'The natural voice gets ready the first time a message is read (310 MB, just this once).';
+}
+function renderKokoroNote() {
+  if (el.settings && el.settings.open) renderTtsVoices();
+}
+
 // `check`: for Settings' Test, how it went (the Android app 1.6.0 on: { ok, why }, ok false when
 // nothing was said; otherwise nothing to go by).
 function speak(text, { check = false } = {}) {
   const volume = S.ttsVolume / 100;
   if (ANDROID && ANDROID.speak) return ANDROID.speak({ text, volume, ...(check ? { check: true } : {}) }).catch(() => null);
+  // (The natural voice, picked: it reads once it's ready; meanwhile, and if it can't, the device's own.)
+  if (kokoroVoice() && !kokoro.failed && kokoro.canNow !== false) {
+    if (kokoro.ready) return kokoroSay(text);
+    kokoroCan().then((ok) => { if (ok) kokoroStart(); });
+  }
+  return deviceSpeak(text);
+}
+
+// The device's own voice (its browser's: ttsVoice).
+function deviceSpeak(text) {
   if (!('speechSynthesis' in window)) return;
   try {
     const u = new SpeechSynthesisUtterance(text);
     u.rate = 1.05;
-    u.volume = volume;
+    u.volume = S.ttsVolume / 100;
     const voice = ttsVoice();
     if (voice) {
       u.voice = voice;
@@ -7701,6 +7843,7 @@ function speak(text, { check = false } = {}) {
 function stopSpeaking() {
   if (ANDROID && ANDROID.stopSpeaking) ANDROID.stopSpeaking().catch(() => {});
   if ('speechSynthesis' in window) try { speechSynthesis.cancel(); } catch {}
+  kokoroStop();
 }
 
 // A message in a channel: a sound and a notification if it mentions you, or if you asked to
@@ -25169,6 +25312,7 @@ async function init() {
   });
   el.ttsVolume.addEventListener('input', () => {
     S.ttsVolume = Number(el.ttsVolume.value) || 100;
+    if (kokoro.gain) kokoro.gain.gain.value = S.ttsVolume / 100;
     el.ttsVolumeValue.textContent = `${S.ttsVolume}%`;
     store.set('ttsVolume', String(S.ttsVolume));
     sendTtsAway();
@@ -25193,7 +25337,15 @@ async function init() {
     S.ttsVoice = el.ttsVoice.value;
     store.set('ttsVoice', S.ttsVoice);
     stopSpeaking();
+    // (The natural voice: got ready first (the first time, its download), then heard.)
+    if (kokoroVoice() && !kokoro.ready) {
+      kokoro.failed = ''; // (picked again: tried again)
+      kokoro.sample = true;
+      kokoroStart();
+      return renderTtsVoices();
+    }
     speak(ttsSample());
+    renderTtsVoices();
   });
   el.ttsVoiceBtn.addEventListener('click', () => {
     if (ANDROID) ANDROID.openTtsSettings().catch(() => toast("Couldn't open your phone's settings. Look for Text-to-speech output there."));
@@ -25340,6 +25492,8 @@ async function init() {
   el.serverDefaultBtn.addEventListener('click', onServerDefault);
   el.getApps.hidden = Boolean(DESKTOP || ANDROID); // already in one
   setTimeout(checkAndroidApp, 3000); // (after signing in and settling)
+  // (The natural voice, picked on this computer: got ready a little after starting, for the first /tts.)
+  setTimeout(() => { if (kokoroVoice() && S.me) kokoroCan().then((ok) => { if (ok) kokoroStart(); }); }, 12_000);
 
   if ('serviceWorker' in navigator && location.origin === SERVER) {
     navigator.serviceWorker.register('/sw.js').catch(() => {});

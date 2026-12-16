@@ -22,7 +22,8 @@ self.addEventListener('fetch', (e) => {
   // always come straight from the server (and files aren't kept here: a phone would fill up with
   // every photo and video). (They may be sent on to Cloudflare R2, where only the page itself may
   // follow: see lib/blobs.js.)
-  if (/^\/(api|avatars|files|homepage-files|homepage-avatar|emoji|sounds)\//.test(url.pathname) || url.pathname === '/ws') return;
+  // (And the natural voice's, 310 MB, which its own code keeps: public/kokoro-worker.js.)
+  if (/^\/(api|avatars|files|homepage-files|homepage-avatar|emoji|sounds|kokoro|vendor\/kokoro)\//.test(url.pathname) || url.pathname === '/ws') return;
   e.respondWith(networkFirst(e.request));
 });
 

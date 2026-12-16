@@ -37,6 +37,7 @@ const whatsNew = require('./lib/whatsnew');
 const dew = require('./lib/dew');
 const events = require('./lib/events');
 const blobs = require('./lib/blobs');
+const kokoro = require('./lib/kokoro');
 const videos = require('./lib/videos');
 const abuse = require('./lib/abuse');
 // (A new flag: the admin hears, wherever they are in the app.)
@@ -3823,14 +3824,31 @@ app.use('/vendor/livekit', express.static(path.join(__dirname, 'node_modules', '
 // DeepFilterNet 3's engine (public/noise.js: the strong noise suppression), kept gzipped (a quarter
 // of the size) and sent that way to any browser that takes it, which is all of them (as it is to
 // any that doesn't).
-const DFN3_WASM = path.join(__dirname, 'public', 'vendor', 'noise', 'dfn3', 'df_bg.wasm.gz');
-app.get('/vendor/noise/dfn3/df_bg.wasm', (req, res) => {
+// (ONNX Runtime's engine for the natural voice too: public/vendor/kokoro.)
+const sendGzWasm = (file) => (req, res) => {
   res.set({ 'Content-Type': 'application/wasm', 'Cache-Control': 'public, max-age=86400', Vary: 'Accept-Encoding' });
-  if (/gzip/.test(req.get('accept-encoding') || '')) {
+  if (/gzip/.test(req.get('accept-encoding') || '')) {
     res.set('Content-Encoding', 'gzip');
-    return res.sendFile(DFN3_WASM);
+    return res.sendFile(path.basename(file), { root: path.dirname(file) }); // (by its folder: a dot in a folder's name above it isn't refused)
   }
-  fs.createReadStream(DFN3_WASM).pipe(zlib.createGunzip()).pipe(res);
+  fs.createReadStream(file).pipe(zlib.createGunzip()).pipe(res);
+};
+app.get('/vendor/noise/dfn3/df_bg.wasm', sendGzWasm(path.join(__dirname, 'public', 'vendor', 'noise', 'dfn3', 'df_bg.wasm.gz')));
+app.get('/vendor/kokoro/ort-wasm-simd-threaded.jsep.wasm', sendGzWasm(path.join(__dirname, 'public', 'vendor', 'kokoro', 'ort-wasm-simd-threaded.jsep.wasm.gz')));
+
+// The natural voice's files (lib/kokoro.js), for a signed-in browser: fetched from Hugging Face the
+// first time, then from here (or R2, where they're kept if it's set up).
+app.get(['/kokoro/:file', '/kokoro/:dir/:file'], async (req, res) => {
+  if (!auth.userForToken(auth.tokenFrom(req))) return res.sendStatus(401);
+  const file = req.params.dir ? `${req.params.dir}/${req.params.file}` : req.params.file;
+  if (!kokoro.FILES[file]) return res.sendStatus(404);
+  let name;
+  try {
+    name = await kokoro.ensure(file);
+  } catch {
+    return res.sendStatus(503);
+  }
+  blobs.send(res, 'models', name, { type: kokoro.FILES[file].type, cache: 'private, max-age=31536000, immutable' });
 });
 
 app.use(
