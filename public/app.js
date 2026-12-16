@@ -722,6 +722,25 @@ function noiseFailed(err) {
   syncMicFx();
   if (el.settings && el.settings.open) renderNoise();
 }
+// A phone whose clock for it has run too fast with Rainlit in the background (some phones' browsers
+// run it out of sight on a stand-in clock: your friend hears you sped up and chopped up for the 10 to
+// 15 s till it's noticed, and the mic as it is takes over). There, going to the background, the mic
+// as it is takes over at once, and it's cleaned up again once Rainlit's back in front. Remembered a
+// week on the device, then tried again (2026-12-16: the user's phone, every time it was locked).
+const NOISE_AWAY_DAYS = 7;
+const noiseAwayFast = () => Date.now() - Number(store.get('noiseAwayFast', 0) || 0) < NOISE_AWAY_DAYS * 86_400_000;
+function noiseAway() {
+  const mic = S.local.mic;
+  if (!S.inCall || !mic || !mic.rainlitNoise || !mic.takeRaw || !noiseAwayFast()) return;
+  const raw = mic.takeRaw();
+  if (!raw) return;
+  raw.rainlitNoise = '';
+  trace('noise-away', {});
+  setMicTrack(raw).catch(() => {});
+  whenInFront(() => {
+    if (S.local.mic === raw) restartMic();
+  });
+}
 
 // Your mic (`raw`, just opened), cleaned up. Couldn't be: opened again with the browser's own (from
 // now on, if it can't run here at all; only this time, if it couldn't start just now: the browser
@@ -736,6 +755,8 @@ async function cleanMic(raw, deviceId, android) {
     // that's open already is opened again just as it is.)
     track.addEventListener('rainlitfast', (e) => {
       if (S.local.mic !== track) return;
+      // (With Rainlit in the background: this phone's, from now on, the mic as it is out of sight.)
+      if (S.androidPaused) store.set('noiseAwayFast', Date.now());
       noiseTooFast(e.detail, (done) => {
         // (At once, the mic as it is, by its own clock: what goes out is in time again, if not
         // cleaned up for a moment. Then opened again, cleaned up: on a phone with Rainlit in the
@@ -25146,7 +25167,10 @@ async function init() {
       sendBackground();
       // (During a call the page stays "on screen" as far as the browser's concerned, so it
       // won't say so itself: see RainlitWebView.)
-      if (S.androidPaused) return setPttHeld(false);
+      if (S.androidPaused) {
+        noiseAway(); // (a phone whose noise suppression's clock runs too fast out of sight)
+        return setPttHeld(false);
+      }
       cameInFront(); // (what waited for Rainlit in front: a mic to open again, say)
       replayVideos(); // (a call's video, stopped while the screen was off)
       syncAndroidPush();
