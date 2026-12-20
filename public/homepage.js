@@ -155,6 +155,9 @@
   // (Somewhere between, the same each time for the same i: so a picture's petals or snow are where
   // they were when it's drawn again.)
   const fxAt = (i, k, lo, hi) => (lo + ((Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1 + 1) % 1 * (hi - lo)).toFixed(1);
+  // (The i-th of n, spread across from lo to hi: in its own slice, somewhere in it. A few placed by fxAt
+  // alone can all land on one side: Snowfall's did, 2026-12-20.)
+  const fxSpread = (i, n, k, lo, hi) => (lo + ((i + 0.15 + 0.7 * (((Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1 + 1) % 1)) / n) * (hi - lo)).toFixed(1);
   const orbit = (moons) => `<i class="orbit">${moons}</i>`;
   const DECO_PARTS = {
     ring: () => '<i class="rg"></i>',
@@ -182,7 +185,7 @@
     petals: () => each(7, (i) => `<b style="left:${fxAt(i, 11, 4, 88)}%;animation-duration:${fxAt(i, 12, 4.5, 8)}s;animation-delay:-${fxAt(i, 13, 0, 8)}s"></b>`),
     snow: () => {
       // (Far ones behind the picture: smaller, slower. Near ones in front: bigger, quicker.)
-      const flakes = (n, k, near) => each(n, (i) => `<b style="left:${fxAt(i, k, 1, 95)}%;--s:${fxAt(i, k + 1, near ? 2.8 : 1.8, near ? 4 : 2.8)}cqw;animation-duration:${fxAt(i, k + 2, near ? 5.5 : 8, near ? 8.5 : 12)}s;animation-delay:-${fxAt(i, k + 3, 0, 12)}s"></b>`);
+      const flakes = (n, k, near) => each(n, (i) => `<b style="left:${fxSpread(i, n, k, 2, 94)}%;--s:${fxAt(i, k + 1, near ? 2.8 : 1.8, near ? 4 : 2.8)}cqw;animation-duration:${fxAt(i, k + 2, near ? 5.5 : 8, near ? 8.5 : 12)}s;animation-delay:-${fxAt(i, k + 3, 0, 12)}s"></b>`);
       return `<i class="back">${flakes(9, 20, false)}</i>${snowCapSvg()}<i class="front">${flakes(6, 30, true)}</i>`;
     },
     storm: () => '<i class="rg"></i><i class="flash"></i><i class="bolt"></i>',
