@@ -1573,6 +1573,18 @@ button.hp-perk-tag { border: 0; cursor: pointer; }
   0% { translate: 0 0; rotate: 0deg; opacity: 0; } 10% { opacity: 0.95; } 50% { translate: 5cqw 50cqw; }
   90% { opacity: 0.9; } 100% { translate: -3cqw 104cqw; rotate: 320deg; opacity: 0; }
 }
+/* (Snowfall: the far flakes dimmer; the snow on top with a soft shadow under it, for light pictures.) */
+.fx-snow b {
+  top: -5%; width: var(--s); height: var(--s); border-radius: 50%;
+  background: #fff; box-shadow: 0 0 0.5cqw 0.1cqw rgba(90, 120, 160, 0.5); /* (an edge, so it shows on light too) */
+  animation: fx-snowdrift 7s linear infinite;
+}
+.fx-snow .back { opacity: 0.75; }
+.fx-snow svg { filter: drop-shadow(0 0.5cqw 0.6cqw rgba(30, 60, 100, 0.35)); }
+@keyframes fx-snowdrift {
+  0% { translate: 0 0; opacity: 0; } 8% { opacity: 1; } 25% { translate: 2.2cqw 26cqw; } 50% { translate: -1.6cqw 52cqw; }
+  75% { translate: 1.8cqw 78cqw; } 92% { opacity: 1; } 100% { translate: -0.6cqw 106cqw; opacity: 0; }
+}
 .fx-storm .rg { inset: 10%; padding: 3.4%; background: conic-gradient(from 20deg, #2b2d45, #5b6188, #2b2d45 30%, #6f78a8, #2b2d45 60%, #4b5075, #2b2d45); animation: fx-spin 18s linear infinite; }
 .fx-storm .flash { inset: 8%; border-radius: 50%; box-shadow: 0 0 3cqw 1.5cqw rgba(200, 215, 255, 0.9), inset 0 0 2cqw 1cqw rgba(220, 230, 255, 0.8); opacity: 0; animation: fx-flash 5s infinite; }
 .fx-storm .bolt { right: 4cqw; top: 1cqw; width: 12cqw; height: 24cqw; background: #fff6b0; clip-path: polygon(60% 0, 10% 55%, 48% 55%, 30% 100%, 90% 40%, 52% 40%, 72% 0); opacity: 0; animation: fx-flash 5s infinite; }

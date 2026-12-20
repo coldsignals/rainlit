@@ -80,7 +80,7 @@
     headphones: { label: 'Headphones' }, moon: { label: 'Moon and stars' }, laurel: { label: 'Laurel' }, pixel: { label: 'Pixel frame' },
     raincloud: { label: 'Raincloud', glow: true }, moons: { label: 'Orbiting moons', glow: true }, flames: { label: 'Ring of fire', glow: true },
     aurora: { label: 'Aurora', glow: true }, holo: { label: 'Holographic', glow: true }, neon: { label: 'Neon', glow: true },
-    globe: { label: 'Snow globe', glow: true }, fireflies: { label: 'Fireflies', glow: true }, horizon: { label: 'Event horizon', glow: true },
+    globe: { label: 'Snow globe', glow: true }, snow: { label: 'Snowfall', glow: true }, fireflies: { label: 'Fireflies', glow: true }, horizon: { label: 'Event horizon', glow: true },
     petals: { label: 'Falling petals', glow: true }, storm: { label: 'Thunderstorm', glow: true },
   };
   const svg = (box, inner, extra = '') => `<svg viewBox="0 0 ${box} ${box}" aria-hidden="true"${extra}>${inner}</svg>`;
@@ -129,6 +129,28 @@
     }
     return svg(36, rects, ' shape-rendering="crispEdges"');
   }
+  // (Snow resting on top of a picture, lumpy, a few drips hanging over its edge: drawn once. Round
+  // the picture's middle; its edge is 34.7 from it.)
+  function snowCapSvg() {
+    const at = (r, deg) => {
+      const a = (deg * Math.PI) / 180;
+      return `${(50 + Math.cos(a) * r).toFixed(1)},${(50 + Math.sin(a) * r).toFixed(1)}`;
+    };
+    const FROM = 204;
+    const TO = 336;
+    const N = 60;
+    const top = [];
+    const under = [];
+    for (let k = 0; k <= N; k++) {
+      const f = k / N;
+      const deg = FROM + (TO - FROM) * f;
+      const t = Math.sin(Math.PI * f); // (thickest on top, nothing at its ends)
+      top.push(at(34.2 + 4.6 * t ** 0.6 + 0.7 * Math.sin(f * 23) * t, deg));
+      const drip = [[0.26, 2.4], [0.45, 3.8], [0.66, 2.9], [0.82, 1.9]].reduce((d, [c, deep]) => d + deep * Math.max(0, 1 - ((f - c) * 20) ** 2), 0);
+      under.push(at(33.4 - drip * Math.min(1, t * 1.6), deg));
+    }
+    return svg(100, `<polygon points="${[...top, ...under.reverse()].join(' ')}" fill="#f8fbff" stroke="#b6cde4" stroke-width="0.6" stroke-linejoin="round"/>`);
+  }
   const each = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join('');
   // (Somewhere between, the same each time for the same i: so a picture's petals or snow are where
   // they were when it's drawn again.)
@@ -158,6 +180,11 @@
     fireflies: () => each(6, (i) => `<i style="--r:${fxAt(i, 7, 30, 46)}cqw;animation-duration:${fxAt(i, 8, 7, 14)}s;animation-delay:-${fxAt(i, 9, 0, 14)}s;animation-direction:${i % 2 ? 'reverse' : 'normal'}"><b style="animation-delay:-${fxAt(i, 10, 0, 2.6)}s"></b></i>`),
     horizon: () => '<i class="back"><i class="disk"></i></i><i class="photon"></i><i class="front"><i class="disk"></i></i>',
     petals: () => each(7, (i) => `<b style="left:${fxAt(i, 11, 4, 88)}%;animation-duration:${fxAt(i, 12, 4.5, 8)}s;animation-delay:-${fxAt(i, 13, 0, 8)}s"></b>`),
+    snow: () => {
+      // (Far ones behind the picture: smaller, slower. Near ones in front: bigger, quicker.)
+      const flakes = (n, k, near) => each(n, (i) => `<b style="left:${fxAt(i, k, 1, 95)}%;--s:${fxAt(i, k + 1, near ? 2.8 : 1.8, near ? 4 : 2.8)}cqw;animation-duration:${fxAt(i, k + 2, near ? 5.5 : 8, near ? 8.5 : 12)}s;animation-delay:-${fxAt(i, k + 3, 0, 12)}s"></b>`);
+      return `<i class="back">${flakes(9, 20, false)}</i>${snowCapSvg()}<i class="front">${flakes(6, 30, true)}</i>`;
+    },
     storm: () => '<i class="rg"></i><i class="flash"></i><i class="bolt"></i>',
   };
   // An effect's elements, to put over a picture (its parent: position relative, and round).
