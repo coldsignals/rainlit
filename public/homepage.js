@@ -77,10 +77,10 @@
   // picture (container units), so they look the same at any size. lib/looks.js has the same lists.
   const DECOS = {
     ring: { label: 'Gold ring' }, orbit: { label: 'Orbit' }, halo: { label: 'Halo' }, ears: { label: 'Cat ears' },
-    headphones: { label: 'Headphones' }, moon: { label: 'Moon and stars' }, laurel: { label: 'Laurel' }, pixel: { label: 'Pixel frame' },
+    headphones: { label: 'Headphones' }, moon: { label: 'Moon and stars' }, laurel: { label: 'Laurel' }, pixel: { label: 'Pixel frame' }, snow: { label: 'Snowfall' },
     raincloud: { label: 'Raincloud', glow: true }, moons: { label: 'Orbiting moons', glow: true }, flames: { label: 'Ring of fire', glow: true },
     aurora: { label: 'Aurora', glow: true }, holo: { label: 'Holographic', glow: true }, neon: { label: 'Neon', glow: true },
-    globe: { label: 'Snow globe', glow: true }, snow: { label: 'Snowfall', glow: true }, fireflies: { label: 'Fireflies', glow: true }, horizon: { label: 'Event horizon', glow: true },
+    globe: { label: 'Snow globe', glow: true }, fireflies: { label: 'Fireflies', glow: true }, horizon: { label: 'Event horizon', glow: true },
     petals: { label: 'Falling petals', glow: true }, storm: { label: 'Thunderstorm', glow: true },
   };
   const svg = (box, inner, extra = '') => `<svg viewBox="0 0 ${box} ${box}" aria-hidden="true"${extra}>${inner}</svg>`;
