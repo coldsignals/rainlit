@@ -1592,10 +1592,14 @@ button.hp-perk-tag { border: 0; cursor: pointer; }
 
 /* (In a conversation, a message's picture keeps still unless the pointer's over the message; and
    nothing moves for anyone who's asked their device for less motion.) */
-.msg-face .fx *, .msg-face .fx *::before, .msg-face .fx *::after { animation-play-state: paused; }
-li:hover > .msg-face .fx *, li:hover > .msg-face .fx *::before, li:hover > .msg-face .fx *::after { animation-play-state: running; }
+/* (Important: an effect's own animation shorthand sets its play state too, and a more specific one won,
+   so Orbiting moons' moons kept turning back while their arms had stopped: out of step, squashed,
+   on a message's picture (2026-12-21). Less motion asked for: still on a hovered message too.) */
+.msg-face .fx *, .msg-face .fx *::before, .msg-face .fx *::after { animation-play-state: paused !important; }
+li:hover > .msg-face .fx *, li:hover > .msg-face .fx *::before, li:hover > .msg-face .fx *::after { animation-play-state: running !important; }
 @media (prefers-reduced-motion: reduce) {
-  .fx *, .fx *::before, .fx *::after { animation-play-state: paused !important; }
+  .fx *, .fx *::before, .fx *::after,
+  li:hover > .msg-face .fx *, li:hover > .msg-face .fx *::before, li:hover > .msg-face .fx *::after { animation-play-state: paused !important; }
 }
 
 /* A stamp on a guestbook entry: a little postage stamp, its edge perforated, at a tilt. */
