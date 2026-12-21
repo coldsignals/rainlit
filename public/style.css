@@ -668,6 +668,20 @@ a.x-link .icon { width: 16px; height: 16px; }
 .member-row > .card-banner { right: auto; width: calc(100% / 0.6); transform: scale(0.6); transform-origin: 0 0; }
 .member-row > .card-sky { inset: auto; left: 0; top: 0; width: calc(100% / 0.6); height: calc(100% / 0.6); transform: scale(0.6); transform-origin: 0 0; border-radius: 0; }
 .member-list .member-row.carded .member:hover { background: var(--card-raise); }
+/* On a phone or tablet, the cards in a list of people (here, and the members panel) hold still:
+   their weather, moving pattern and finish (pictures' effects still move). To the GPU, each moving
+   part is a layer of its own, a lot of them bigger than the card (room to loop in), and a list's
+   worth was more than a phone lets a page have: it dropped some, a different few each moment, so
+   cards flashed to just their colours, the names and pictures on them gone (2026-12-21). Still,
+   they're drawn with the list. (Someone's own card moves, on their profile.) */
+@media (hover: none) {
+  :is(.member-row, .panel-member) > :is(.card-banner, .card-sky, .card-finish),
+  :is(.member-row, .panel-member) > :is(.card-banner, .card-sky, .card-finish)::before,
+  :is(.member-row, .panel-member) > :is(.card-banner, .card-sky, .card-finish)::after,
+  :is(.member-row, .panel-member) > :is(.card-banner, .card-sky, .card-finish) *,
+  :is(.member-row, .panel-member) > :is(.card-banner, .card-sky, .card-finish) *::before,
+  :is(.member-row, .panel-member) > :is(.card-banner, .card-sky, .card-finish) *::after { animation: none !important; will-change: auto !important; }
+}
 .member-roles-panel { display: grid; gap: 8px; padding: 4px 12px 10px 58px; }
 .crown { width: 14px; height: 14px; margin-left: 5px; color: var(--lamp-text); vertical-align: -1px; }
 .role-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
