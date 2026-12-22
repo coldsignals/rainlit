@@ -19497,11 +19497,14 @@ function renderCardDecos() {
     const face = makeFace(S.me, null, 'big');
     if (key) decoFace(face, S.me, key);
     b.append(face, label);
-    // (A gift not claimed yet: said so; picking it opens its box.)
-    if (key && Homepage.DECOS[key].gift && !giftOwned(key) && S.me.deco !== key) {
+    // (A gift, marked: one not claimed yet says so, and picking it opens its box; one that's yours
+    // says it was only there for a while.)
+    if (key && Homepage.DECOS[key].gift) {
+      const mine = giftOwned(key) || S.me.deco === key;
       const tag = document.createElement('small');
       tag.className = 'gift-tag';
-      tag.textContent = 'Free gift';
+      tag.textContent = mine ? 'Limited' : 'Free gift';
+      tag.title = mine ? 'A limited time gift: only there to claim for a while' : `Free to claim until ${Homepage.DECOS[key].ends}`;
       b.append(tag);
     }
     b.addEventListener('click', () => pickDeco(key));
