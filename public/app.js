@@ -179,7 +179,7 @@ for (const id of [
   'glow', 'glow-because', 'glow-get', 'glow-price',
   'feedback', 'feedback-form', 'feedback-shot-btn', 'feedback-shot-input', 'feedback-shot-preview', 'feedback-shot-img', 'feedback-shot-remove', 'feedback-btn', 'feedback-note', 'feedback-what', 'feedback-text', 'feedback-diag-field', 'feedback-diag',
   'feedback-diag-what', 'feedback-diag-text', 'feedback-error', 'feedback-sent', 'feedback-send', 'feedback-mine-wrap', 'feedback-mine', 'feedback-admin-list',
-  'notices-btn', 'notices', 'notices-list', 'notices-empty', 'notice-dot-input',
+  'notices-btn', 'notices', 'notices-list', 'notices-empty', 'notice-dot-input', 'gift-dialog', 'gift-face', 'gift-title', 'gift-text', 'gift-later', 'gift-claim', 'gift-wear',
   'pet-btn', 'pet-btn-face', 'pet-btn-dot', 'pet', 'pet-room', 'pet-room-empty', 'pet-care', 'pet-name', 'pet-since', 'pet-meters', 'pet-petted', 'pet-feed', 'pet-play', 'pet-msg',
   'pet-capsules-box', 'pet-capsules', 'pet-capsules-note', 'pet-pick-title', 'pet-kinds', 'pet-glow-box', 'pet-glow-kinds', 'pet-try', 'pet-try-text', 'pet-try-btn', 'pet-about', 'pet-name-input', 'pet-coats', 'pet-home', 'pet-release', 'pet-btn-input',
   'pet-decor', 'pet-decor-rows', 'pet-decor-try', 'pet-decor-try-text', 'pet-decor-try-btn', 'pet-wear-try', 'pet-wear-try-text', 'pet-wear-try-btn',
@@ -5985,6 +5985,78 @@ function onAnnouncementClosed() {
 }
 
 // ----- What's new -----
+// ----- Gifts (lib/gifts.js) -----
+// An effect for your picture that's free to claim for a while (homepage.js DECOS: gift), and yours
+// from then on. Its box comes up once by itself (on whichever of your devices: the server keeps
+// that it has), not over a call or another box; the bell has a line about it till it's claimed;
+// and it's in Your card, with the effects, to claim there.
+const giftOwned = (key) => Boolean(S.me && (S.me.gifts || []).includes(key));
+const giftOffer = (key) => (S.me && (S.me.giftOffers || []).find((o) => o.key === key && Date.now() < o.until)) || null;
+let giftKey = '';
+
+function maybeGift() {
+  clearTimeout(S.giftWait);
+  if (!S.me || S.giftDone || !window.Homepage) return;
+  const o = (S.me.giftOffers || []).find((x) => !x.seen && Date.now() < x.until && Homepage.DECOS[x.key]);
+  if (!o) return;
+  if (S.inCall || S.startingCall || S.voice || document.querySelector('dialog[open]') || announceQueue.length) {
+    S.giftWait = setTimeout(maybeGift, 15_000);
+    return;
+  }
+  S.giftDone = true;
+  openGift(o.key);
+}
+
+function openGift(key) {
+  const d = window.Homepage && Homepage.DECOS[key];
+  if (!d || !d.gift || !S.me) return;
+  if (!giftOwned(key) && !giftOffer(key)) {
+    toast(`${d.label} was a gift for a while, and the while is over.`);
+    return;
+  }
+  giftKey = key;
+  el.giftFace.replaceChildren(decoFace(makeFace(S.me, null, 'xl'), S.me, key));
+  renderGift();
+  if (!el.giftDialog.open) el.giftDialog.showModal();
+}
+
+function renderGift() {
+  const d = Homepage.DECOS[giftKey];
+  if (!d) return;
+  const mine = giftOwned(giftKey);
+  const on = S.me.deco === giftKey;
+  el.giftTitle.textContent = mine ? `${d.label} is yours` : d.label;
+  el.giftText.textContent = !mine ? `${d.about} Free to claim until ${d.ends}, and yours to keep after that.`
+    : on ? "It's around your picture now. Change it whenever you like, in Your card." : 'Find it in Your card, under Around your picture, whenever you like.';
+  el.giftClaim.hidden = mine;
+  el.giftWear.hidden = !mine || on;
+  el.giftLater.textContent = mine ? 'Done' : 'Not now';
+}
+
+async function claimGift(wear) {
+  if (!giftKey) return;
+  el.giftClaim.disabled = el.giftWear.disabled = true;
+  try {
+    setMe((await api('POST', `/me/gifts/${giftKey}`, wear ? { wear: true } : {})).user);
+  } catch (err) {
+    toast(err.message);
+  }
+  el.giftClaim.disabled = el.giftWear.disabled = false;
+  renderGift();
+  if (el.cardDialog.open) renderCard();
+}
+
+// (Its box closed: shown, so it won't come up by itself again, here or anywhere.)
+function onGiftClosed() {
+  const key = giftKey;
+  giftKey = '';
+  el.giftFace.replaceChildren();
+  const o = S.me && (S.me.giftOffers || []).find((x) => x.key === key);
+  if (!o || o.seen) return;
+  o.seen = true;
+  api('POST', `/me/gifts/${key}/seen`).catch(() => {});
+}
+
 // What Rainlit's got lately (public/whats-new.json, written with each update, the newest first):
 // the newest is shown once, in a box over everything, the first time you open Rainlit after it's
 // out (on whichever of your devices), till "Got it". Not over something else (an announcement
@@ -12383,6 +12455,10 @@ function noticeWords(n) {
       const times = n.n > 1 ? ` ${n.n} times` : '';
       return [who || (n.n > 1 ? 'Visitors' : 'A visitor'), ` petted ${pet}${times}`];
     }
+    case 'gift': {
+      const d = window.Homepage && Homepage.DECOS[(n.about || {}).key];
+      return [d ? d.label : 'A gift', d ? `: a free effect for your picture, to claim until ${d.ends}` : ' to claim'];
+    }
     case 'event-soon':
     case 'event-start': {
       const a = n.about || {};
@@ -12405,6 +12481,10 @@ function startsIn(minutes) {
 // or an event's space's events.
 function openNotice(n) {
   el.notices.close();
+  if (n.kind === 'gift') {
+    openGift((n.about || {}).key);
+    return;
+  }
   if (n.kind === 'event-soon' || n.kind === 'event-start') {
     const spaceId = n.about && n.about.spaceId;
     if (spaceId && S.spaces.has(spaceId)) openEvents(spaceId);
@@ -12432,10 +12512,10 @@ function noticeItem(n, isNew) {
   when.className = 'notice-when';
   when.textContent = fmtWhen(n.at);
   let face;
-  if (n.kind === 'event-soon' || n.kind === 'event-start') {
+  if (n.kind === 'event-soon' || n.kind === 'event-start' || n.kind === 'gift') {
     face = document.createElement('span');
     face.className = 'face notice-icon';
-    face.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>';
+    face.innerHTML = `<svg class="icon" aria-hidden="true"><use href="#i-${n.kind === 'gift' ? 'gift' : 'calendar'}"/></svg>`;
   } else face = makeFace(n.from || { id: '', displayName: '?' }, null);
   b.append(face, text, when);
   if (isNew) {
@@ -17596,6 +17676,7 @@ async function refreshFriends() {
       S.whatsNewSeen = data.whatsNewSeen;
       maybeWhatsNew();
     }
+    setTimeout(maybeGift, 1500); // (a gift to claim: after What's new, if that's coming up)
     S.blockedUsers = data.blocked || [];
     S.blocked = new Set(S.blockedUsers.map((u) => u.id));
     S.openReports = data.openReports || 0;
@@ -19416,18 +19497,26 @@ function renderCardDecos() {
     const face = makeFace(S.me, null, 'big');
     if (key) decoFace(face, S.me, key);
     b.append(face, label);
+    // (A gift not claimed yet: said so; picking it opens its box.)
+    if (key && Homepage.DECOS[key].gift && !giftOwned(key) && S.me.deco !== key) {
+      const tag = document.createElement('small');
+      tag.className = 'gift-tag';
+      tag.textContent = 'Free gift';
+      b.append(tag);
+    }
     b.addEventListener('click', () => pickDeco(key));
     return b;
   };
   const all = Object.keys(Homepage.DECOS);
   const shown = (box, keys) => {
     // (Drawn again only when what's in it has changed: their effects keep moving.)
-    const want = keys.join() + '|' + on + '|' + S.decoTry;
+    const want = keys.join() + '|' + on + '|' + S.decoTry + '|' + (S.me.gifts || []).join();
     if (box.decoShown === want) return;
     box.decoShown = want;
     box.replaceChildren(...keys.map(tile));
   };
-  shown(el.cardDecos, ['', ...all.filter((k) => !Homepage.DECOS[k].glow)]);
+  // (A gift: there if it's yours, or there to claim.)
+  shown(el.cardDecos, ['', ...all.filter((k) => !Homepage.DECOS[k].glow && (!Homepage.DECOS[k].gift || giftOwned(k) || giftOffer(k) || S.me.deco === k))]);
   const glow = all.filter((k) => Homepage.DECOS[k].glow && (supporting() || glowShown() || S.me.deco === k));
   shown(el.cardGlowDecos, glow);
   el.cardGlowDecosBox.hidden = !glow.length;
@@ -19436,6 +19525,10 @@ function renderCardDecos() {
 // Picking one: kept; or, one of Glow's for someone without it, tried on (again: taken off).
 async function pickDeco(key) {
   const d = key && Homepage.DECOS[key];
+  if (d && d.gift && !giftOwned(key) && S.me.deco !== key) {
+    openGift(key);
+    return;
+  }
   if (d && d.glow && !supporting() && S.me.deco !== key) {
     S.decoTry = S.decoTry === key ? '' : key;
     renderCard();
@@ -24683,6 +24776,10 @@ async function init() {
   // Dialogs close with their X, or by clicking outside them (not the ones asking something that
   // needs an answer: 18+, an announcement, sharing what you're doing).
   el.whatsNew.addEventListener('close', onWhatsNewClosed);
+  el.giftDialog.addEventListener('close', onGiftClosed);
+  el.giftClaim.addEventListener('click', () => claimGift(false));
+  el.giftWear.addEventListener('click', () => claimGift(true));
+  closeOnBackdrop(el.giftDialog, (e) => e.target.closest('[data-close]'));
   el.whatsNewBtn.addEventListener('click', openWhatsNew);
   for (const d of [el.whatsNew, el.myInvites, el.miniProfile, el.profile, el.admin, el.settings, el.summary, el.serverDialog, el.spaceNew, el.spaceInvite, el.spaceMembers, el.spaceSettings, el.spaceJoin, el.modDialog, el.reportDialog, el.groupPick, el.groupInfo, el.feedback, el.glow, el.pet, el.petVisit, el.cardDialog, el.avatarConfirm, el.recordDialog, el.camPreview, el.soundTrim, el.events, el.eventEdit, el.freeTimes, el.notices]) {
     closeOnBackdrop(d, (e) => e.target.closest('[data-close]'));

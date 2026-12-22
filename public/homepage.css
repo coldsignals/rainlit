@@ -1581,6 +1581,11 @@ button.hp-perk-tag { border: 0; cursor: pointer; }
 }
 .fx-snow .back { opacity: 0.75; }
 .fx-snow svg { filter: drop-shadow(0 0.5cqw 0.6cqw rgba(30, 60, 100, 0.35)); }
+/* Christmas '26 (a gift, December 2026): each bulb its color for a second, then the next: a jump,
+   not a fade, so it's drawn four times a loop, not every frame. */
+.fx-xmas26 .l { fill: currentColor; color: #ff4d5e; filter: drop-shadow(0 0 1.5cqw currentColor); animation: fx-lights 4s steps(1) infinite; }
+.fx-xmas26 svg { filter: drop-shadow(0 0.5cqw 0.6cqw rgba(20, 30, 60, 0.35)); }
+@keyframes fx-lights { 0% { color: #ff4d5e; } 25% { color: #ffd23f; } 50% { color: #4fd67a; } 75% { color: #5aa2ff; } }
 @keyframes fx-snowdrift {
   0% { translate: 0 0; opacity: 0; } 8% { opacity: 1; } 25% { translate: 2.2cqw 26cqw; } 50% { translate: -1.6cqw 52cqw; }
   75% { translate: 1.8cqw 78cqw; } 92% { opacity: 1; } 100% { translate: -0.6cqw 106cqw; opacity: 0; }

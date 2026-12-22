@@ -55,6 +55,7 @@ const themes = require('./lib/themes');
 const cards = require('./lib/cards');
 const feedback = require('./lib/feedback');
 const notices = require('./lib/notices');
+const gifts = require('./lib/gifts');
 const images = require('./lib/images');
 const { imageKind } = images;
 const embeds = require('./lib/embeds');
@@ -714,7 +715,36 @@ api.post('/reset', async (req, res) => {
 // ----- Your profile -----
 
 api.get('/me', needUser, (req, res) => {
-  res.json({ user: people.selfUser(req.user) });
+  // (A gift there to claim, lib/gifts.js: they're told once, in the bell.)
+  const told = gifts.toTell(req.user.id);
+  for (const key of told) notices.record(req.user.id, 'gift', null, gifts.noticeRef(req.user.id, key), { key });
+  res.json({ user: people.selfUser(told.length ? people.userById(req.user.id) : req.user) });
+});
+
+// Gifts (lib/gifts.js): claiming one while it's offered (wear: and putting it on), and its box in
+// the app having been shown (once, on whichever device).
+api.post('/me/gifts/:key', needUser, (req, res) => {
+  const key = String(req.params.key);
+  try {
+    gifts.claim(req.user.id, key);
+  } catch (err) {
+    if (err instanceof gifts.GiftError) return fail(res, err.status, err.message);
+    throw err;
+  }
+  notices.forget(gifts.noticeRef(req.user.id, key));
+  if (req.body && req.body.wear) {
+    db.prepare('UPDATE users SET deco = ? WHERE id = ?').run(key, req.user.id);
+    return res.json({ user: people.selfUser(profileChanged(req.user.id)) });
+  }
+  const me = people.selfUser(people.userById(req.user.id));
+  realtime.sendToUser(req.user.id, { type: 'me', user: me });
+  res.json({ user: me });
+});
+api.post('/me/gifts/:key/seen', needUser, (req, res) => {
+  gifts.seen(req.user.id, String(req.params.key));
+  const me = people.selfUser(people.userById(req.user.id));
+  realtime.sendToUser(req.user.id, { type: 'me', user: me });
+  res.json({ user: me });
 });
 
 function profileChanged(userId) {

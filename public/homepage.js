@@ -78,6 +78,8 @@
   const DECOS = {
     ring: { label: 'Gold ring' }, orbit: { label: 'Orbit' }, halo: { label: 'Halo' }, ears: { label: 'Cat ears' },
     headphones: { label: 'Headphones' }, moon: { label: 'Moon and stars' }, laurel: { label: 'Laurel' }, pixel: { label: 'Pixel frame' }, snow: { label: 'Snowfall' },
+    // (A gift: claimed while it's offered (lib/looks.js GIFT_DECOS has till when), then kept.)
+    xmas26: { label: "Christmas '26", gift: true, until: Date.UTC(2027, 0, 1, 12), ends: 'the end of December', about: 'String lights that change color, snow, and a couple of presents, around your picture.' },
     raincloud: { label: 'Raincloud', glow: true }, moons: { label: 'Orbiting moons', glow: true }, flames: { label: 'Ring of fire', glow: true },
     aurora: { label: 'Aurora', glow: true }, holo: { label: 'Holographic', glow: true }, neon: { label: 'Neon', glow: true },
     globe: { label: 'Snow globe', glow: true }, fireflies: { label: 'Fireflies', glow: true }, horizon: { label: 'Event horizon', glow: true },
@@ -151,6 +153,42 @@
     }
     return svg(100, `<polygon points="${[...top, ...under.reverse()].join(' ')}" fill="#f8fbff" stroke="#b6cde4" stroke-width="0.6" stroke-linejoin="round"/>`);
   }
+  // (Christmas '26: a string of lights round the top two thirds of a picture, each bulb changing
+  // color in turn (homepage.css); snow drifted along its bottom, two presents nestled in it at one
+  // side. Round the picture's middle; its edge is 34.7 from it.)
+  function xmasSvg() {
+    const at = (r, deg) => {
+      const a = (deg * Math.PI) / 180;
+      return `${(50 + Math.cos(a) * r).toFixed(1)} ${(50 + Math.sin(a) * r).toFixed(1)}`;
+    };
+    const FROM = 161;
+    const TO = 379;
+    const N = 11;
+    let wire = `M${at(35.6, FROM)}`;
+    let bulbs = '';
+    for (let k = 0; k < N; k++) {
+      const mid = FROM + ((TO - FROM) * (k + 0.5)) / N;
+      wire += ` Q${at(38.8, mid)} ${at(35.6, FROM + ((TO - FROM) * (k + 1)) / N)}`;
+      bulbs += `<g transform="translate(${at(36.9, mid)}) rotate(${(mid - 90).toFixed(1)})"><rect x="-1.2" y="-0.4" width="2.4" height="2" rx="0.5" fill="#27303d"/><ellipse class="l" style="animation-delay:-${(k * 3) % 4}s" cx="0" cy="4.1" rx="2.2" ry="2.9"/><ellipse cx="-0.7" cy="3.2" rx="0.6" ry="1" fill="#fff" opacity="0.55"/></g>`;
+    }
+    // (The drift: its top lumpy, deepest in the middle; its bottom round the picture's.)
+    const top = [];
+    const under = [];
+    for (let k = 0; k <= 40; k++) {
+      const f = k / 40;
+      const t = Math.sin(Math.PI * f);
+      top.push(`${(15.3 + 69.4 * f).toFixed(1)},${(64 + 9.5 * t ** 0.7 + 0.9 * Math.sin(f * 19) * t).toFixed(1)}`);
+      under.push(at(37.4, 22 + 136 * f).replace(' ', ','));
+    }
+    const snow = 'fill="#f8fbff" stroke="#b6cde4" stroke-width="0.6" stroke-linejoin="round"';
+    const present = (x, y, w, h, turn, box, shade, ribbon) => `<g transform="rotate(${turn} ${x + w / 2} ${y + h})"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="0.8" fill="${box}"/><rect x="${x}" y="${y}" width="${w}" height="${(h * 0.26).toFixed(1)}" rx="0.8" fill="${shade}"/><rect x="${x + w / 2 - 1}" y="${y}" width="2" height="${h}" fill="${ribbon}"/><path d="M${x + w / 2} ${y} q-3.4 -4.2 -4.4 -1.2 q-0.4 1.6 4.4 1.2 q3.4 -4.2 4.4 -1.2 q0.4 1.6 -4.4 1.2Z" fill="${ribbon}" stroke="${ribbon}" stroke-width="0.5" stroke-linejoin="round"/></g>`;
+    return svg(100, `<path d="${wire}" fill="none" stroke="#27303d" stroke-width="0.9" stroke-linecap="round"/>${bulbs}`
+      + `<polygon points="${[...top, ...under].join(' ')}" ${snow}/>`
+      + present(69, 64, 8.5, 7.5, 9, '#3fae6a', '#2f8f55', '#ff5468')
+      + present(57, 66, 11.5, 10.5, -5, '#e0424f', '#c2323f', '#ffd65a')
+      // (Snow banked up in front of them: part of the drift, just its top edge drawn.)
+      + `<path d="M52 78 q3 -3.2 6.5 -1.4 q3.5 -2.8 7 -0.8 q3.4 -3 7.2 -1.6 q3.6 -3.4 6.5 -2.6 q1.6 -0.2 2.3 -1.6 Q70 82 52 83Z" fill="#f8fbff"/><path d="M52 78 q3 -3.2 6.5 -1.4 q3.5 -2.8 7 -0.8 q3.4 -3 7.2 -1.6 q3.6 -3.4 6.5 -2.6 q1.6 -0.2 2.3 -1.6" fill="none" stroke="#b6cde4" stroke-width="0.6" stroke-linecap="round" stroke-linejoin="round"/>`);
+  }
   const each = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join('');
   // (Somewhere between, the same each time for the same i: so a picture's petals or snow are where
   // they were when it's drawn again.)
@@ -189,6 +227,7 @@
       return `<i class="back">${flakes(9, 20, false)}</i>${snowCapSvg()}<i class="front">${flakes(6, 30, true)}</i>`;
     },
     storm: () => '<i class="rg"></i><i class="flash"></i><i class="bolt"></i>',
+    xmas26: xmasSvg,
   };
   // An effect's elements, to put over a picture (its parent: position relative, and round).
   function decoEl(key) {

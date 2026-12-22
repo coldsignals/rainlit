@@ -1213,6 +1213,15 @@ li.suspended > .grow { color: var(--danger-text); }
 }
 .notice:hover { background: var(--dusk); }
 .notice > .face { grid-row: span 2; }
+/* A gift to claim (app.js: Gifts): it on your picture, what it is, and till when. */
+.settings.gift-dialog { width: min(380px, calc(100vw / var(--zoom) - 24px)); }
+.gift-card { display: grid; justify-items: center; gap: 10px; padding: 24px 22px 20px; text-align: center; }
+.gift-face { display: block; margin: 40px 0 34px; }
+.gift-dialog .gift-face .face { width: 132px; height: 132px; font-size: 52px; }
+.gift-card h2 { margin: 0; font-size: 22px; line-height: 1.2; }
+.gift-text { margin: 0; color: var(--mist); font-size: 14px; line-height: 1.5; }
+.gift-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; margin-top: 8px; }
+.card-deco .gift-tag { color: var(--lamp-text); font-size: 10px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
 .notice-icon { display: grid; place-items: center; border-radius: 50%; background: var(--dusk-hi); color: var(--lamp-text); }
 .notice-icon .icon { width: 18px; height: 18px; }
 .notice-text { min-width: 0; overflow-wrap: anywhere; }
