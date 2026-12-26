@@ -144,7 +144,15 @@ public class RainlitPlugin extends Plugin {
             int voiceOut = voiceOut(am);
             if (!held) voiceOutBefore = voiceOut;
             String rec = otherAppRecording(am);
-            boolean voice = held && voiceOut > voiceOutBefore;
+            // (Not Rainlit's own reading of a /tts message: the speech engine is another app, takes the
+            // sound while it speaks, and what it plays is a call's voice. 2026-12-26: Siren, on hold for
+            // every message read to her.)
+            boolean reading = false;
+            try {
+                TextToSpeech t = tts;
+                reading = t != null && ttsReady && t.isSpeaking();
+            } catch (RuntimeException e) {}
+            boolean voice = held && !reading && voiceOut > voiceOutBefore;
             boolean other = "call".equals(rec) || voice;
             otherSeen = other ? otherSeen + 1 : 0;
             boolean now = phone || otherSeen >= 2;

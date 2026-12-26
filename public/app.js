@@ -7887,13 +7887,40 @@ function renderKokoroNote() {
 // nothing was said; otherwise nothing to go by).
 function speak(text, { check = false } = {}) {
   const volume = S.ttsVolume / 100;
-  if (ANDROID && ANDROID.speak) return ANDROID.speak({ text, volume, ...(check ? { check: true } : {}) }).catch(() => null);
+  if (ANDROID && ANDROID.speak) {
+    ttsReading(text);
+    return ANDROID.speak({ text, volume, ...(check ? { check: true } : {}) }).catch(() => null);
+  }
   // (The natural voice, picked: it reads once it's ready; meanwhile, and if it can't, the device's own.)
   if (kokoroVoice() && !kokoro.failed && kokoro.canNow !== false) {
     if (kokoro.ready) return kokoroSay(text);
     kokoroCan().then((ok) => { if (ok) kokoroStart(); });
   }
   return deviceSpeak(text);
+}
+
+// The Android app reading a message out: till about when (one after another, each its length: a
+// second and a half, and a tenth of a second a letter; a minute at most). For onPhoneSaid, below.
+function ttsReading(text) {
+  const now = Date.now();
+  S.ttsUntil = Math.min(Math.max(S.ttsUntil || 0, now) + 1500 + String(text).length * 100, now + 60_000);
+}
+
+// The Android app saying another call's begun, or is over (setOnPhone: the Rainlit call waits). Not
+// its own reading of a /tts message, mid-call: the phone's speech engine is another app, takes the
+// sound while it speaks, and what it plays is marked a call's voice (so it comes out where the
+// call does): to the app, another app's call. Siren was put on hold for a few seconds by every
+// message read to her, and poxle told she was "on another call" (2026-12-26). So: one that
+// begins while a message is being read (not a phone call: Android knows those for sure) waits till
+// the reading should be over, and only counts if it's still going then.
+function onPhoneSaid(d) {
+  const on = Boolean(d && d.on);
+  const why = (d && d.why) || '';
+  clearTimeout(S.phoneSaidWait);
+  const reading = on && why !== 'phone' ? (S.ttsUntil || 0) + 2000 - Date.now() : 0;
+  trace('phone-call', { on, why: why || undefined, ...(reading > 0 ? { tts: true } : {}) });
+  if (reading > 0) S.phoneSaidWait = setTimeout(() => setOnPhone(true, why), reading);
+  else setOnPhone(on, why);
 }
 
 // The device's own voice (its browser's: ttsVoice).
@@ -24509,10 +24536,7 @@ async function init() {
     });
   }
   if (ANDROID) {
-    ANDROID.addListener('phonecall', (d) => {
-      trace('phone-call', { on: Boolean(d && d.on), why: (d && d.why) || undefined });
-      setOnPhone(Boolean(d && d.on), (d && d.why) || '');
-    });
+    ANDROID.addListener('phonecall', onPhoneSaid);
     // (Another app using the mic, not on a call: TikTok or YouTube opening it for a moment. The
     // call carries on; your friend's told why they mightn't hear you.)
     ANDROID.addListener('micbusy', (d) => {
